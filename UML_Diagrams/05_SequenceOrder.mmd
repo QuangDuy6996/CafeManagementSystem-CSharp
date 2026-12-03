@@ -1,0 +1,24 @@
+sequenceDiagram
+    actor KH as Khách hàng (Web MVC)
+    participant Cart as CartController
+    participant OS as OrderService (BLL)
+    participant UOW as UnitOfWork (DAL)
+    participant DB as SQL Server
+    actor NV as Nhân viên (Desktop WinForms)
+
+    KH->>Cart: Nhấn "Đặt hàng" (Tên, SĐT, Giỏ hàng)
+    Cart->>OS: CreateOrderAsync(order, items)
+    OS->>OS: Kiểm tra hợp lệ & Tính TotalAmount
+    OS->>UOW: Orders.AddAsync(order) & SaveChangesAsync()
+    UOW->>DB: INSERT Orders & OrderDetails
+    DB-->>UOW: Thành công (OrderCode)
+    UOW-->>OS: Trả về Order
+    OS-->>Cart: OrderCode
+    Cart-->>KH: Hiển thị xác nhận mã đơn hàng
+
+    NV->>OS: Nhấn "Làm mới" trên OrderManagementForm
+    OS->>UOW: GetAllOrdersAsync()
+    UOW->>DB: SELECT Orders (bao gồm đơn Web mới)
+    DB-->>NV: Hiển thị đơn hàng mới ở trạng thái "Chờ xác nhận"
+    NV->>OS: Cập nhật trạng thái "Đã thanh toán"
+    OS->>DB: UPDATE Orders SET Status = N'Đã thanh toán'

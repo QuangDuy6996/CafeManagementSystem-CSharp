@@ -1,0 +1,25 @@
+flowchart LR
+    Guest(["Khách hàng\n(Web MVC)"])
+    Staff(["Nhân viên\n(Desktop WinForms)"])
+    Admin(["Quản trị viên\n(Desktop WinForms)"])
+
+    subgraph WebUC["Phân hệ Web Người dùng"]
+        UC1["Xem trang chủ & Thực đơn"]
+        UC2["Lọc theo danh mục & Tìm kiếm"]
+        UC3["Xem chi tiết sản phẩm"]
+        UC4["Thêm vào giỏ hàng & Đặt hàng"]
+        UC5["Tra cứu trạng thái đơn hàng"]
+    end
+
+    subgraph DeskUC["Phân hệ Quản trị Desktop"]
+        UC6["Đăng nhập & Phân quyền"]
+        UC7["Quản lý đơn hàng & Thanh toán"]
+        UC8["Quản lý bàn phục vụ"]
+        UC9["Quản lý danh mục & sản phẩm"]
+        UC10["Quản lý tài khoản nhân viên"]
+        UC11["Thống kê doanh thu & Báo cáo"]
+    end
+
+    Guest --> UC1 & UC2 & UC3 & UC4 & UC5
+    Staff --> UC6 & UC7 & UC8
+    Admin --> UC6 & UC7 & UC8 & UC9 & UC10 & UC11

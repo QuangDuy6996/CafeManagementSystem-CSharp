@@ -1,0 +1,28 @@
+flowchart TB
+    subgraph PL["Tầng Giao diện (Presentation Layer)"]
+        WEB["CafeManagement.Web\n(ASP.NET Core MVC - Khách hàng)"]
+        WIN["CafeManagement.Desktop\n(Windows Forms .NET 8 - Quản trị)"]
+    end
+
+    subgraph BLL["Tầng Nghiệp vụ (Business Logic Layer)"]
+        SVC["CafeManagement.Business\n(AuthService, ProductService, CategoryService,\nTableService, OrderService, DashboardService)"]
+    end
+
+    subgraph DAL["Tầng Truy cập Dữ liệu (Data Access Layer)"]
+        REPO["CafeManagement.Data\n(CafeDbContext - EF Core 8,\nGenericRepository, UnitOfWork, DbSeeder)"]
+    end
+
+    subgraph CORE["Thư viện Dùng chung (Shared Core)"]
+        MOD["CafeManagement.Core\n(Entities, Interfaces, Validators,\nCustom Exceptions, PasswordHasher)"]
+    end
+
+    DB[("Microsoft SQL Server\nCafeManagementDB (3NF)")]
+
+    WEB --> SVC
+    WIN --> SVC
+    SVC --> REPO
+    REPO --> DB
+    WEB -.-> MOD
+    WIN -.-> MOD
+    SVC -.-> MOD
+    REPO -.-> MOD

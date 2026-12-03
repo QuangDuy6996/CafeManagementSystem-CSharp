@@ -1,0 +1,68 @@
+erDiagram
+    ROLES ||--o{ USERS : "có nhiều"
+    CATEGORIES ||--o{ PRODUCTS : "chứa"
+    CAFE_TABLES ||--o{ ORDERS : "phục vụ"
+    USERS ||--o{ ORDERS : "xử lý"
+    ORDERS ||--|{ ORDER_DETAILS : "gồm có"
+    PRODUCTS ||--o{ ORDER_DETAILS : "xuất hiện trong"
+
+    ROLES {
+        int RoleId PK
+        nvarchar RoleName UK
+        nvarchar Description
+    }
+    USERS {
+        int UserId PK
+        nvarchar Username UK
+        nvarchar PasswordHash
+        nvarchar FullName
+        nvarchar Phone
+        nvarchar Email
+        int RoleId FK
+        bit IsActive
+        datetime2 CreatedAt
+    }
+    CATEGORIES {
+        int CategoryId PK
+        nvarchar CategoryName UK
+        nvarchar Description
+        bit IsActive
+    }
+    PRODUCTS {
+        int ProductId PK
+        nvarchar ProductName
+        int CategoryId FK
+        decimal Price
+        nvarchar ImageUrl
+        nvarchar Description
+        bit IsAvailable
+        datetime2 CreatedAt
+    }
+    CAFE_TABLES {
+        int TableId PK
+        nvarchar TableName UK
+        nvarchar Area
+        int Capacity
+        nvarchar Status
+    }
+    ORDERS {
+        int OrderId PK
+        nvarchar OrderCode UK
+        int TableId FK
+        int UserId FK
+        nvarchar CustomerName
+        nvarchar CustomerPhone
+        nvarchar OrderType
+        datetime2 OrderDate
+        decimal TotalAmount
+        nvarchar Status
+        nvarchar Note
+    }
+    ORDER_DETAILS {
+        int OrderDetailId PK
+        int OrderId FK
+        int ProductId FK
+        int Quantity
+        decimal UnitPrice
+        decimal LineTotal
+    }

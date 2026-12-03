@@ -1,0 +1,37 @@
+<mxfile host="app.diagrams.net" modified="2026-12-02T15:00:00.000Z" agent="CafeManagementSystem" version="24.0.0">
+  <diagram id="erd-cafe" name="ERD - CafeManagementDB">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="tbl_roles" value="Roles&#xa;---&#xa;PK RoleId (INT)&#xa;UK RoleName (NVARCHAR)&#xa;Description (NVARCHAR)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="60" width="190" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_users" value="Users&#xa;---&#xa;PK UserId (INT)&#xa;UK Username (NVARCHAR)&#xa;PasswordHash (NVARCHAR)&#xa;FullName, Phone, Email&#xa;FK RoleId (INT)&#xa;IsActive (BIT), CreatedAt" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="300" y="40" width="210" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_cats" value="Categories&#xa;---&#xa;PK CategoryId (INT)&#xa;UK CategoryName (NVARCHAR)&#xa;Description (NVARCHAR)&#xa;IsActive (BIT)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="40" y="270" width="190" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_prods" value="Products&#xa;---&#xa;PK ProductId (INT)&#xa;ProductName (NVARCHAR)&#xa;FK CategoryId (INT)&#xa;Price (DECIMAL)&#xa;ImageUrl, Description&#xa;IsAvailable (BIT), CreatedAt" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="300" y="250" width="210" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_tables" value="CafeTables&#xa;---&#xa;PK TableId (INT)&#xa;UK TableName (NVARCHAR)&#xa;Area (NVARCHAR)&#xa;Capacity (INT)&#xa;Status (NVARCHAR)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="600" y="40" width="200" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_orders" value="Orders&#xa;---&#xa;PK OrderId (INT)&#xa;UK OrderCode (NVARCHAR)&#xa;FK TableId (INT, NULL)&#xa;FK UserId (INT, NULL)&#xa;CustomerName, CustomerPhone&#xa;OrderType, OrderDate&#xa;TotalAmount (DECIMAL)&#xa;Status, Note" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+          <mxGeometry x="600" y="220" width="220" height="185" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_od" value="OrderDetails&#xa;---&#xa;PK OrderDetailId (INT)&#xa;FK OrderId (INT)&#xa;FK ProductId (INT)&#xa;Quantity (INT)&#xa;UnitPrice (DECIMAL)&#xa;LineTotal (COMPUTED)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=6;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="300" y="450" width="210" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="1 : N" style="endArrow=ERmany;startArrow=ERone;html=1;" edge="1" parent="1" source="tbl_roles" target="tbl_users"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e2" value="1 : N" style="endArrow=ERmany;startArrow=ERone;html=1;" edge="1" parent="1" source="tbl_cats" target="tbl_prods"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e3" value="1 : N" style="endArrow=ERmany;startArrow=ERone;html=1;" edge="1" parent="1" source="tbl_users" target="tbl_orders"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e4" value="1 : N" style="endArrow=ERmany;startArrow=ERone;html=1;" edge="1" parent="1" source="tbl_tables" target="tbl_orders"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e5" value="1 : N" style="endArrow=ERmany;startArrow=ERone;html=1;" edge="1" parent="1" source="tbl_orders" target="tbl_od"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e6" value="1 : N" style="endArrow=ERmany;startArrow=ERone;html=1;" edge="1" parent="1" source="tbl_prods" target="tbl_od"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,58 @@
+classDiagram
+    class BaseEntity {
+        <<abstract>>
+        +DateTime CreatedAt
+        +Validate()* void
+    }
+    class User {
+        +int UserId
+        +string Username
+        +string PasswordHash
+        +string FullName
+        +int RoleId
+        +bool IsActive
+        +Validate() void
+    }
+    class Product {
+        +int ProductId
+        +string ProductName
+        +int CategoryId
+        +decimal Price
+        +bool IsAvailable
+        +Validate() void
+    }
+    class Order {
+        +int OrderId
+        +string OrderCode
+        +string CustomerName
+        +decimal TotalAmount
+        +string Status
+        +CalculateTotal() decimal
+        +Validate() void
+    }
+    class IRepository~T~ {
+        <<interface>>
+        +GetAllAsync() Task~IEnumerable~T~~
+        +GetByIdAsync(int id) Task~T~
+        +AddAsync(T entity) Task
+        +Update(T entity) void
+        +Delete(T entity) void
+    }
+    class IOrderService {
+        <<interface>>
+        +CreateOrderAsync(Order order) Task~Order~
+        +UpdateStatusAsync(int orderId, string status) Task
+        +GetByCodeAsync(string code) Task~Order~
+    }
+    class OrderService {
+        -IUnitOfWork _unitOfWork
+        +CreateOrderAsync(Order order) Task~Order~
+        +UpdateStatusAsync(int orderId, string status) Task
+        +GetByCodeAsync(string code) Task~Order~
+    }
+
+    BaseEntity <|-- User
+    BaseEntity <|-- Product
+    BaseEntity <|-- Order
+    IOrderService <|.. OrderService
+    OrderService --> IRepository~T~ : sử dụng qua IUnitOfWork
