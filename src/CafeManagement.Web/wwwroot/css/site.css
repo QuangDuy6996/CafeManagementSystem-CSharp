@@ -1,0 +1,17 @@
+:root {
+    --coffee-dark: #3E2723;
+    --coffee-accent: #6D4C41;
+    --cream-bg: #FAF7F2;
+}
+body { background-color: var(--cream-bg); color: #2C2C2C; }
+.bg-coffee { background-color: var(--coffee-dark) !important; }
+.btn-coffee { background-color: var(--coffee-accent); color: #fff; border: none; }
+.btn-coffee:hover { background-color: var(--coffee-dark); color: #fff; }
+.hero-banner {
+    background: linear-gradient(135deg, #3E2723 0%, #6D4C41 100%);
+    color: #fff;
+    border-radius: 12px;
+    padding: 2.5rem;
+}
+.product-card { transition: transform 0.15s ease; border: none; border-radius: 10px; }
+.product-card:hover { transform: translateY(-3px); }

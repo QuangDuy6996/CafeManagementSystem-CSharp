@@ -1,0 +1,53 @@
+@model MenuViewModel
+@{ ViewData["Title"] = "Thực đơn"; }
+
+<h3 class="fw-bold mb-3">Thực đơn Quán Cà Phê</h3>
+<form method="get" class="row g-2 mb-4">
+    <div class="col-md-4">
+        <select name="categoryId" class="form-select">
+            <option value="">-- Tất cả danh mục --</option>
+            @foreach (var c in Model.Categories)
+            {
+                <option value="@c.CategoryId" selected="@(Model.SelectedCategoryId == c.CategoryId)">@c.CategoryName</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-5">
+        <input type="text" name="keyword" value="@Model.Keyword" class="form-control" placeholder="Tìm theo tên món hoặc mô tả..." />
+    </div>
+    <div class="col-md-3 d-grid">
+        <button type="submit" class="btn btn-coffee">Tìm kiếm</button>
+    </div>
+</form>
+
+@if (!Model.Products.Any())
+{
+    <div class="alert alert-info">Không tìm thấy sản phẩm phù hợp với tiêu chí lọc.</div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var item in Model.Products)
+        {
+            <div class="col-12 col-sm-6 col-lg-4">
+                <div class="card product-card shadow-sm h-100">
+                    <div class="card-body d-flex flex-column">
+                        <span class="badge bg-secondary align-self-start mb-2">@item.Category?.CategoryName</span>
+                        <h5 class="card-title fw-bold">@item.ProductName</h5>
+                        <p class="card-text text-muted small flex-grow-1">@item.Description</p>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <span class="fs-6 fw-bold text-danger">@item.Price.ToString("N0") đ</span>
+                            <div class="d-flex gap-2">
+                                <a asp-action="Details" asp-route-id="@item.ProductId" class="btn btn-sm btn-outline-secondary">Chi tiết</a>
+                                <form asp-controller="Cart" asp-action="Add" method="post">
+                                    <input type="hidden" name="productId" value="@item.ProductId" />
+                                    <button type="submit" class="btn btn-sm btn-coffee">Thêm vào giỏ</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

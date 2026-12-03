@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CafeManagement.Core\CafeManagement.Core.csproj" />
+    <ProjectReference Include="..\CafeManagement.Data\CafeManagement.Data.csproj" />
+    <ProjectReference Include="..\CafeManagement.Business\CafeManagement.Business.csproj" />
+  </ItemGroup>
+</Project>

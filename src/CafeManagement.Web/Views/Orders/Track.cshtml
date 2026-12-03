@@ -1,0 +1,26 @@
+@model Order?
+@{ ViewData["Title"] = "Tra cứu đơn hàng"; }
+
+<h3 class="fw-bold mb-3">Tra cứu trạng thái đơn hàng</h3>
+<form method="get" class="row g-2 mb-4" style="max-width: 560px;">
+    <div class="col-8">
+        <input type="text" name="code" value="@ViewBag.SearchCode" class="form-control" placeholder="Nhập mã đơn hàng (VD: ORD20261202005)" required />
+    </div>
+    <div class="col-4 d-grid">
+        <button type="submit" class="btn btn-coffee">Tra cứu</button>
+    </div>
+</form>
+
+@if (ViewBag.Message != null)
+{
+    <div class="alert alert-warning">@ViewBag.Message</div>
+}
+else if (Model != null)
+{
+    <div class="card shadow-sm p-4">
+        <h5>Mã đơn: <span class="text-primary">@Model.OrderCode</span></h5>
+        <p>Khách hàng: <strong>@Model.CustomerName</strong> | Ngày đặt: @Model.OrderDate.ToString("dd/MM/yyyy HH:mm")</p>
+        <p>Trạng thái: <span class="badge bg-info text-dark fs-6">@Model.Status</span></p>
+        <p class="fw-bold text-danger">Tổng tiền: @Model.TotalAmount.ToString("N0") đ</p>
+    </div>
+}
