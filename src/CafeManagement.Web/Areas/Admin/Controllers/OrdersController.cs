@@ -29,6 +29,13 @@ public class OrdersController : AdminControllerBase
         return order == null ? NotFound() : View(order);
     }
 
+    /// <summary>Hóa đơn khổ giấy in nhiệt (80 mm) – mở trang và bấm In / lưu PDF.</summary>
+    public async Task<IActionResult> Invoice(int id)
+    {
+        var order = await _orderService.GetByIdAsync(id);
+        return order == null ? NotFound() : View("Invoice", order);
+    }
+
     [HttpPost]
     public async Task<IActionResult> UpdateStatus(int id, string status, string? returnUrl)
     {

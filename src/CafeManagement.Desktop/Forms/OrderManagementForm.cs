@@ -70,6 +70,13 @@ public partial class OrderManagementForm : BaseForm
         btnPrepare.Click += async (_, _) => await ChangeStatusAsync(OrderStatuses.Preparing);
         btnPay.Click += async (_, _) => await ChangeStatusAsync(OrderStatuses.Paid);
         btnCancel.Click += async (_, _) => await ChangeStatusAsync(OrderStatuses.Cancelled);
+        btnPrint.Click += (_, _) => PrintSelectedOrder();
+    }
+
+    private void PrintSelectedOrder()
+    {
+        if (SelectedOrder is { } order)
+            InvoicePrinter.ShowPreview(this, order);
     }
 
     protected override bool HandleShortcut(Keys keyData)
@@ -81,6 +88,9 @@ public partial class OrderManagementForm : BaseForm
                 return true;
             case Keys.Control | Keys.F:
                 searchBox.FocusInput();
+                return true;
+            case Keys.Control | Keys.P:
+                PrintSelectedOrder();
                 return true;
             default:
                 return false;

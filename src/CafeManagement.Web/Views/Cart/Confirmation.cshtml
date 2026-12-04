@@ -14,7 +14,9 @@
         </div>
         <p class="small text-muted mt-2 mb-4">Hãy lưu lại mã này để tra cứu trạng thái đơn hàng.</p>
 
-        <partial name="_OrderStatusSteps" model="Model.Status" />
+        <div id="live-order-steps" data-live-region data-watch-order="@Model.OrderCode">
+            <partial name="_OrderStatusSteps" model="Model.Status" />
+        </div>
     </div>
 
     <div class="card-soft mt-4">
@@ -38,5 +40,8 @@
     <div class="d-flex flex-wrap gap-2 justify-content-center mt-4">
         <a asp-controller="Orders" asp-action="Track" asp-route-code="@Model.OrderCode" class="btn btn-coffee btn-lg">Theo dõi đơn hàng</a>
         <a asp-controller="Menu" asp-action="Index" class="btn btn-outline-coffee btn-lg">Tiếp tục chọn món</a>
+    </div>
+    <div id="live-order-actions" data-live-region class="text-center mt-3">
+        <partial name="_CustomerOrderActions" model="Model" />
     </div>
 </div>

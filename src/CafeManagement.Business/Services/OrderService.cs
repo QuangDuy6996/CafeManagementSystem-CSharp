@@ -168,6 +168,23 @@ public class OrderService : IOrderService
         OrderStatusChanged?.Invoke(this, new OrderChangedEventArgs(order.OrderId, order.OrderCode, order.Status));
     }
 
+    public async Task CancelByCustomerAsync(string orderCode, string? customerPhone)
+    {
+        string? phone = DomainRules.NormalizePhone(customerPhone);
+        string code = orderCode?.Trim() ?? string.Empty;
+        var order = await _uow.Orders.Query().AsNoTracking().FirstOrDefaultAsync(o => o.OrderCode == code);
+
+        // Không tiết lộ đơn của người khác: sai chủ đơn cũng báo "không tìm thấy".
+        if (order == null || phone == null || order.CustomerPhone != phone)
+            throw new BusinessRuleException($"Không tìm thấy đơn hàng {code} trong tài khoản của bạn.");
+        if (order.Status != OrderStatuses.Pending)
+            throw new BusinessRuleException(order.Status == OrderStatuses.Cancelled
+                ? $"Đơn hàng {order.OrderCode} đã được hủy trước đó."
+                : $"Đơn hàng {order.OrderCode} đã được quán xác nhận ({order.Status}) nên không thể tự hủy. Vui lòng liên hệ quầy.");
+
+        await UpdateStatusAsync(order.OrderId, OrderStatuses.Cancelled);
+    }
+
     /// <summary>
     /// Gộp các dòng trùng món, kiểm tra món còn bán và áp giá hiện hành từ CSDL.
     /// </summary>

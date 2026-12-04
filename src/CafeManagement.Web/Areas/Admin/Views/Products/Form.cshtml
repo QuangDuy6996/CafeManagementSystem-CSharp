@@ -2,7 +2,9 @@
 @{
     bool isNew = Model.ProductId == 0;
     ViewData["Title"] = isNew ? "Thêm món" : "Sửa món";
+    bool hasImage = ProductVisuals.HasImage(Env, Model.ImageUrl);
 }
+@inject IWebHostEnvironment Env
 
 <div class="admin-head">
     <div>
@@ -12,8 +14,9 @@
 </div>
 
 <div class="panel" style="max-width:760px">
-    <form asp-action="Save" method="post" class="panel-body" data-submit-once>
+    <form asp-action="Save" method="post" enctype="multipart/form-data" class="panel-body" data-submit-once>
         <input type="hidden" asp-for="ProductId" />
+        <input type="hidden" asp-for="ImageUrl" />
         <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
         <div class="row g-3">
             <div class="col-md-7">
@@ -34,10 +37,25 @@
                 <span asp-validation-for="Price" class="field-error"></span>
                 <div class="form-text">Từ 1.000 đ đến 10.000.000 đ, bội số của 500 đ.</div>
             </div>
-            <div class="col-md-7">
-                <label asp-for="ImageUrl" class="form-label"></label>
-                <input asp-for="ImageUrl" class="form-control" maxlength="500" placeholder="/images/products/ten-anh.jpg (không bắt buộc)" />
-                <span asp-validation-for="ImageUrl" class="field-error"></span>
+            <div class="col-12">
+                <label asp-for="ImageFile" class="form-label"></label>
+                <div class="d-flex gap-3 align-items-start">
+                    <div class="image-preview @(hasImage ? null : "is-empty")" data-image-preview>
+                        <img src="@(hasImage ? Model.ImageUrl : null)" alt="Ảnh món" @(hasImage ? null : "hidden") />
+                        <span class="image-preview-empty" aria-hidden="true">🖼️</span>
+                    </div>
+                    <div class="flex-grow-1">
+                        <input asp-for="ImageFile" type="file" class="form-control" accept="@ProductImageStorage.AcceptAttribute" data-image-input />
+                        <div class="form-text">Không bắt buộc. Món chưa có ảnh sẽ hiển thị biểu tượng theo danh mục.</div>
+                        @if (hasImage)
+                        {
+                            <div class="form-check mt-2">
+                                <input asp-for="RemoveImage" class="form-check-input" />
+                                <label asp-for="RemoveImage" class="form-check-label"></label>
+                            </div>
+                        }
+                    </div>
+                </div>
             </div>
             <div class="col-12">
                 <label asp-for="Description" class="form-label"></label>

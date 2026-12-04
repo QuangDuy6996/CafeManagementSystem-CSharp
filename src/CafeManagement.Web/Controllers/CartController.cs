@@ -6,10 +6,13 @@ using CafeManagement.Core.Entities;
 using CafeManagement.Core.Exceptions;
 using CafeManagement.Web.Models;
 using CafeManagement.Web.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CafeManagement.Web.Controllers;
 
+/// <summary>Giỏ hàng và đặt hàng: chỉ khách hàng đã đăng nhập mới được sử dụng.</summary>
+[Authorize(Roles = RoleNames.Customer)]
 public class CartController : Controller
 {
     private const int MaxQuantity = OrderDetail.MaxQuantityPerItem;

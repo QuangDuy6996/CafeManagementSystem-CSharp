@@ -1,6 +1,7 @@
 @model OrderListViewModel
 @{
     ViewData["Title"] = "Đơn hàng";
+    ViewData["LiveRefresh"] = true;
     string returnUrl = Context.Request.Path + Context.Request.QueryString;
 }
 

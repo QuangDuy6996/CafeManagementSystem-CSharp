@@ -1,6 +1,7 @@
 @model DashboardViewModel
 @{
     ViewData["Title"] = "Tổng quan";
+    ViewData["LiveRefresh"] = true;
     var s = Model.Summary;
     decimal maxDay = Math.Max(1, Model.Last7Days.Max(d => d.Revenue));
 }

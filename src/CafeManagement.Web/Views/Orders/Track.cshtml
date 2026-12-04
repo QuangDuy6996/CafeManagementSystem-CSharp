@@ -29,7 +29,7 @@
     }
     else if (order != null)
     {
-        <div class="card-soft p-4" data-auto-refresh="@(inProgress ? "20" : null)">
+        <div class="card-soft p-4" id="live-order" data-live-region data-watch-order="@order.OrderCode">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
                 <div>
                     <div class="text-muted small">Mã đơn hàng</div>
@@ -57,10 +57,13 @@
                 }
             </ul>
 
-            @if (inProgress)
-            {
-                <p class="refresh-note" role="status"><span class="pulse-dot" aria-hidden="true"></span> Trang tự động cập nhật mỗi 20 giây.</p>
-            }
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+                @if (inProgress)
+                {
+                    <p class="refresh-note mb-0" role="status"><span class="pulse-dot" aria-hidden="true"></span> Trạng thái tự cập nhật ngay khi quán xử lý đơn.</p>
+                }
+                <partial name="_CustomerOrderActions" model="order" />
+            </div>
         </div>
     }
 </div>

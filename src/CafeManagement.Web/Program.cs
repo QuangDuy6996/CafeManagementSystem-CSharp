@@ -3,9 +3,13 @@ using System.Text.Unicode;
 using CafeManagement.Business;
 using CafeManagement.Core.Common;
 using CafeManagement.Core.Constants;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using CafeManagement.Data.Context;
 using CafeManagement.Data.Seed;
+using CafeManagement.Business.Interfaces;
+using CafeManagement.Business.Services;
+using CafeManagement.Web.Hubs;
 using CafeManagement.Web.Security;
 using CafeManagement.Web.Services;
 using Microsoft.AspNetCore.Localization;
@@ -47,7 +51,22 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.AccessDeniedPath = "/Account/AccessDenied";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
+        options.Events.OnRedirectToLogin = ctx => RedirectOrStatus(ctx, StatusCodes.Status401Unauthorized);
+        options.Events.OnRedirectToAccessDenied = ctx => RedirectOrStatus(ctx, StatusCodes.Status403Forbidden);
     });
+
+// Yêu cầu AJAX (thêm vào giỏ) nhận mã 401/403 thay vì trang HTML; form POST thường thì
+// sau khi đăng nhập quay về thực đơn (không thể quay lại một URL chỉ nhận POST như /Cart/Add).
+static Task RedirectOrStatus(RedirectContext<CookieAuthenticationOptions> ctx, int status)
+{
+    if (ctx.Request.Headers.XRequestedWith == "XMLHttpRequest")
+        ctx.Response.StatusCode = status;
+    else if (status == StatusCodes.Status401Unauthorized && !HttpMethods.IsGet(ctx.Request.Method))
+        ctx.Response.Redirect("/Account/Login?reason=cart&returnUrl=%2FMenu");
+    else
+        ctx.Response.Redirect(ctx.RedirectUri);
+    return Task.CompletedTask;
+}
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(AuthPolicies.BackOffice, p => p.RequireRole(RoleNames.Admin, RoleNames.Staff));
@@ -60,6 +79,19 @@ string connStr = builder.Configuration.GetConnectionString("DefaultConnection")
 
 // Đăng ký Dependency Injection cho DAL & BLL (dùng chung với ứng dụng Desktop)
 builder.Services.AddCafeManagement(connStr);
+
+// Thông báo đơn hàng thời gian thực: mỗi OrderService được gắn sự kiện OrderStatusChanged → SignalR.
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<OrderNotifier>();
+builder.Services.AddScoped<IOrderService>(sp =>
+{
+    var service = ActivatorUtilities.CreateInstance<OrderService>(sp);
+    sp.GetRequiredService<OrderNotifier>().Attach(service);
+    return service;
+});
+
+// Ảnh món ăn do Admin tải lên (lưu trong wwwroot/images/products).
+builder.Services.AddSingleton<ProductImageStorage>();
 
 var app = builder.Build();
 
@@ -107,5 +139,7 @@ app.MapControllerRoute(
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
+
+app.MapHub<OrderHub>(OrderHub.Path);
 
 app.Run();

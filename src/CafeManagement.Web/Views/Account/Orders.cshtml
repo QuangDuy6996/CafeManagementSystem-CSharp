@@ -22,7 +22,7 @@
 }
 else
 {
-    <div class="card-soft p-0 overflow-hidden">
+    <div class="card-soft p-0 overflow-hidden" id="live-my-orders" data-live-region>
         <div class="table-responsive">
             <table class="table table-cafe mb-0 align-middle">
                 <thead>
@@ -31,13 +31,18 @@ else
                 <tbody>
                     @foreach (var o in Model)
                     {
-                        <tr>
+                        <tr data-watch-order="@o.OrderCode">
                             <td class="fw-semibold">@o.OrderCode</td>
                             <td>@o.OrderDate.ToVnDateTime()</td>
                             <td class="text-muted small">@string.Join(", ", o.OrderDetails.Select(d => $"{d.Product?.ProductName} ×{d.Quantity}"))</td>
                             <td class="text-end fw-semibold">@o.TotalAmount.ToVnd()</td>
                             <td><span class="status-badge @ProductVisuals.StatusClass(o.Status)">@o.Status</span></td>
-                            <td class="text-end"><a asp-controller="Orders" asp-action="Track" asp-route-code="@o.OrderCode" class="link-coffee small">Chi tiết</a></td>
+                            <td class="text-end text-nowrap">
+                                <div class="d-inline-flex gap-2 align-items-center justify-content-end">
+                                    <a asp-controller="Orders" asp-action="Track" asp-route-code="@o.OrderCode" class="link-coffee small">Chi tiết</a>
+                                    <partial name="_CustomerOrderActions" model="o" />
+                                </div>
+                            </td>
                         </tr>
                     }
                 </tbody>

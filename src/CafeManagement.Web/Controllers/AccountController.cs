@@ -1,4 +1,5 @@
 using CafeManagement.Business.Interfaces;
+using CafeManagement.Core.Common;
 using CafeManagement.Core.Constants;
 using CafeManagement.Core.Entities;
 using CafeManagement.Core.Exceptions;
@@ -26,10 +27,12 @@ public class AccountController : Controller
     // ------------------------------------------------------------------ Đăng nhập / đăng xuất
 
     [HttpGet]
-    public IActionResult Login(string? returnUrl = null)
+    public IActionResult Login(string? returnUrl = null, string? reason = null)
     {
         if (User.Identity?.IsAuthenticated == true)
             return RedirectAfterLogin(returnUrl, User.IsBackOffice());
+        if (reason == "cart" || returnUrl?.StartsWith("/Cart", StringComparison.OrdinalIgnoreCase) == true)
+            TempData["Warning"] = "Vui lòng đăng nhập hoặc đăng ký tài khoản để thêm món vào giỏ và đặt hàng.";
         return View(new LoginViewModel { ReturnUrl = returnUrl });
     }
 
@@ -201,6 +204,45 @@ public class AccountController : Controller
         if (user == null)
             return await ForceLogoutAsync();
         return View(await _orderService.GetByCustomerPhoneAsync(user.Phone));
+    }
+
+    /// <summary>Khách tự hủy đơn của mình khi quán chưa xác nhận (trạng thái "Chờ xác nhận").</summary>
+    [Authorize(Roles = RoleNames.Customer)]
+    [HttpPost]
+    public async Task<IActionResult> CancelOrder(string code, string? returnUrl)
+    {
+        var user = await CurrentUserAsync();
+        if (user == null)
+            return await ForceLogoutAsync();
+
+        try
+        {
+            await _orderService.CancelByCustomerAsync(code, user.Phone);
+            TempData["Success"] = $"Đã hủy đơn {code.Trim().ToUpperInvariant()}.";
+        }
+        catch (CafeAppException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+
+        return !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? LocalRedirect(returnUrl)
+            : RedirectToAction(nameof(Orders));
+    }
+
+    /// <summary>Hóa đơn / phiếu đặt món để in hoặc lưu PDF – chỉ xem được đơn của chính mình.</summary>
+    [Authorize(Roles = RoleNames.Customer)]
+    public async Task<IActionResult> Invoice(string? code)
+    {
+        var user = await CurrentUserAsync();
+        if (user == null)
+            return await ForceLogoutAsync();
+
+        var order = await _orderService.GetByCodeAsync(code);
+        string? phone = DomainRules.NormalizePhone(user.Phone);
+        if (order == null || phone == null || order.CustomerPhone != phone)
+            return NotFound();
+        return View("Invoice", order);
     }
 
     // ------------------------------------------------------------------ Hỗ trợ

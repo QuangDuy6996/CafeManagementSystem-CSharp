@@ -1,4 +1,5 @@
 @model ProductListViewModel
+@inject IWebHostEnvironment Env
 @{
     ViewData["Title"] = "Sản phẩm";
     bool isAdmin = User.IsInRole(RoleNames.Admin);
@@ -42,7 +43,7 @@
                     @foreach (var p in Model.Products)
                     {
                         <tr>
-                            <td class="fw-semibold">@p.ProductName<div class="small text-muted-2 fw-normal text-truncate" style="max-width:340px">@p.Description</div></td>
+                            <td class="fw-semibold"><div class="d-flex align-items-center gap-2"><span class="admin-thumb @ProductVisuals.ThemeClass(p.CategoryId)">@if (ProductVisuals.HasImage(Env, p.ImageUrl)) { <img src="@p.ImageUrl" alt="" loading="lazy" /> } else { @ProductVisuals.Emoji(p.Category?.CategoryName) }</span><div>@p.ProductName<div class="small text-muted-2 fw-normal text-truncate" style="max-width:300px">@p.Description</div></div></div></td>
                             <td>@p.Category?.CategoryName</td>
                             <td class="text-end fw-semibold text-nowrap">@p.Price.ToVnd()</td>
                             <td><span class="status-badge @(p.IsAvailable ? "status-available" : "status-muted")">@(p.IsAvailable ? "Đang bán" : "Ngừng bán")</span></td>

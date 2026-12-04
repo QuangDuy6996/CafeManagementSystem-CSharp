@@ -27,6 +27,7 @@ partial class OrderManagementForm
     private Button btnPrepare = null!;
     private Button btnPay = null!;
     private Button btnCancel = null!;
+    private Button btnPrint = null!;
     private System.Windows.Forms.Timer autoRefreshTimer = null!;
 
     private void InitializeComponent()
@@ -130,8 +131,9 @@ partial class OrderManagementForm
         btnPrepare = Theme.Button("Bắt đầu pha chế");
         btnPay = Theme.Button("Thanh toán", ButtonKind.Success);
         btnCancel = Theme.Button("Hủy đơn", ButtonKind.Danger);
+        btnPrint = Theme.Button("In hóa đơn (Ctrl+P)", ButtonKind.Secondary);
         pnlActions = new FlowLayoutPanel { AutoSize = true, WrapContents = true, Padding = new Padding(0, 8, 0, 0) };
-        pnlActions.Controls.AddRange(new Control[] { btnPrepare, btnPay, btnCancel });
+        pnlActions.Controls.AddRange(new Control[] { btnPrepare, btnPay, btnCancel, btnPrint });
 
         pnlDetailContent.Controls.Add(dgvDetails);
         pnlDetailContent.StackTop(titleRow, lblOrderMeta, info, itemsTitle);
@@ -150,7 +152,7 @@ partial class OrderManagementForm
         autoRefreshTimer = new System.Windows.Forms.Timer { Interval = 15_000 };
 
         Controls.Add(content);
-        Controls.Add(CreateStatusBar("Nhấp vào một đơn để xem chi tiết  ·  F5: làm mới  ·  Ctrl+F: tìm kiếm  ·  Esc: đóng"));
+        Controls.Add(CreateStatusBar("Nhấp vào một đơn để xem chi tiết  ·  F5: làm mới  ·  Ctrl+F: tìm kiếm  ·  Ctrl+P: in hóa đơn  ·  Esc: đóng"));
         ResumeLayout(false);
         PerformLayout();
     }

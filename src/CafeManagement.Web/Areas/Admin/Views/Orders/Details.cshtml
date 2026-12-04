@@ -1,6 +1,7 @@
 @model Order
 @{
     ViewData["Title"] = "Đơn " + Model.OrderCode;
+    ViewData["LiveRefresh"] = true;
     var actions = new (string Status, string Text, string Css, string? Confirm)[]
     {
         (OrderStatuses.Preparing, "Bắt đầu pha chế", "btn-outline-coffee", null),
@@ -16,6 +17,7 @@
         <p>@Model.OrderType · Đặt lúc @Model.OrderDate.ToVnDateTime()</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Invoice" asp-route-id="@Model.OrderId" target="_blank" rel="noopener" class="btn btn-outline-coffee">🖨️ In hóa đơn</a>
         @foreach (var a in actions.Where(a => OrderStatuses.CanTransition(Model.Status, a.Status)))
         {
             <form asp-action="UpdateStatus" method="post" data-confirm="@a.Confirm">

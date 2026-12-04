@@ -617,3 +617,11 @@ body {
 }
 .bg-coffee { background: var(--coffee-600) !important; }
 .nav-pills .nav-link { color: var(--coffee-700); border-radius: 999px; padding: .4rem 1rem; }
+
+/* ---- Ảnh món: xem trước khi tải lên & ảnh thu nhỏ trong trang quản trị ---- */
+.image-preview { position: relative; flex: 0 0 auto; width: 112px; height: 112px; border-radius: 12px; overflow: hidden; border: 1px dashed #c9b8ad; background: #faf6f3; display: grid; place-items: center; }
+.image-preview img { width: 100%; height: 100%; object-fit: cover; }
+.image-preview .image-preview-empty { font-size: 2rem; opacity: .55; }
+.image-preview:not(.is-empty) .image-preview-empty { display: none; }
+.admin-thumb { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; font-size: 1.35rem; }
+.admin-thumb img { width: 100%; height: 100%; object-fit: cover; }

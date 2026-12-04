@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="admin-body">
+<body class="admin-body" data-backoffice>
     <div class="admin-shell">
         <aside class="admin-sidebar" aria-label="Menu quản trị">
             <a class="admin-brand" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
@@ -55,7 +55,7 @@
             </div>
         </aside>
 
-        <main class="admin-main" id="main">
+        <main class="admin-main" id="main" @(ViewData["LiveRefresh"] is true ? "data-live-region" : null)>
             @RenderBody()
         </main>
     </div>
@@ -76,13 +76,8 @@
     </div>
 
     <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/signalr/signalr.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
-    <script>
-        // Hỏi xác nhận trước các thao tác quan trọng (xóa, hủy đơn...).
-        document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener('submit', e => {
-            if (!confirm(f.getAttribute('data-confirm'))) e.preventDefault();
-        }));
-    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

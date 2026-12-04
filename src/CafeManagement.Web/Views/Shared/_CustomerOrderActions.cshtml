@@ -1,0 +1,27 @@
+@model Order
+@using System.Security.Claims
+@*
+    Nút dành cho chủ đơn (khách hàng đã đăng nhập, khớp số điện thoại): xem/in hóa đơn và tự hủy khi đơn còn "Chờ xác nhận".
+*@
+@{
+    string? myPhone = DomainRules.NormalizePhone(User.FindFirstValue(AuthPolicies.PhoneClaim));
+    bool isOwner = User.IsInRole(RoleNames.Customer) && myPhone != null && Model.CustomerPhone == myPhone;
+    string returnUrl = Context.Request.Path + Context.Request.QueryString;
+    string size = ViewData["ButtonSize"] as string ?? "btn-sm";
+}
+@if (isOwner)
+{
+    <div class="d-inline-flex flex-wrap gap-2 align-items-center">
+        <a asp-area="" asp-controller="Account" asp-action="Invoice" asp-route-code="@Model.OrderCode" target="_blank" rel="noopener"
+           class="btn @size btn-outline-coffee">🧾 @(Model.Status == OrderStatuses.Paid ? "Hóa đơn" : "Phiếu đặt món")</a>
+        @if (Model.Status == OrderStatuses.Pending)
+        {
+            <form asp-area="" asp-controller="Account" asp-action="CancelOrder" method="post" class="d-inline"
+                  data-confirm="Hủy đơn @Model.OrderCode? Bạn chỉ có thể tự hủy khi quán chưa xác nhận đơn.">
+                <input type="hidden" name="code" value="@Model.OrderCode" />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <button type="submit" class="btn @size btn-danger-soft">Hủy đơn</button>
+            </form>
+        }
+    </div>
+}

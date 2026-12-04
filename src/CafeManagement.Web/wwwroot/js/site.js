@@ -51,6 +51,16 @@
                 body: new FormData(form),
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             });
+            if (response.status === 401) {
+                // Chưa đăng nhập → sang trang đăng nhập, xong quay lại đúng trang đang xem.
+                const back = location.pathname + location.search;
+                location.href = `/Account/Login?reason=cart&returnUrl=${encodeURIComponent(back)}`;
+                return;
+            }
+            if (response.status === 403) {
+                showToast('Chỉ tài khoản khách hàng mới đặt món online được.', 'warning');
+                return;
+            }
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const data = await response.json();
             showToast(data.message, data.success ? 'success' : 'danger');
@@ -106,14 +116,103 @@
         }
     }));
 
-    // Tự động cập nhật trạng thái đơn đang xử lý (không làm phiền khi người dùng đang gõ).
-    const autoRefresh = document.querySelector('[data-auto-refresh]');
-    if (autoRefresh) {
-        const seconds = Number(autoRefresh.dataset.autoRefresh) || 20;
-        setInterval(() => {
-            const typing = document.activeElement instanceof HTMLInputElement;
-            if (document.visibilityState === 'visible' && !typing) window.location.reload();
-        }, seconds * 1000);
+    // Hỏi xác nhận trước thao tác quan trọng (xóa, hủy đơn...). Bắt ở pha capture để chạy trước mọi xử lý submit khác.
+    document.addEventListener('submit', event => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) return;
+        if (!confirm(form.dataset.confirm)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
+
+    // -----------------------------------------------------------------------
+    // Thông báo đơn hàng thời gian thực (SignalR).
+    // - Nhân viên/Admin: nhận mọi đơn mới / đổi trạng thái, có chuông báo đơn mới.
+    // - Khách: chỉ nhận thay đổi của các đơn đang hiển thị (phần tử có data-watch-order).
+    // Vùng [data-live-region] được tải lại tại chỗ, không cần F5.
+    const isBackOffice = document.body.hasAttribute('data-backoffice');
+    const watchedCodes = () => [...new Set([...document.querySelectorAll('[data-watch-order]')].map(el => el.dataset.watchOrder))];
+
+    let audioCtx = null;
+    const unlockAudio = () => { audioCtx ??= new (window.AudioContext || window.webkitAudioContext)(); };
+    if (isBackOffice) ['click', 'keydown'].forEach(type => document.addEventListener(type, unlockAudio, { once: true }));
+
+    function chime() {
+        if (!audioCtx) return; // Trình duyệt chỉ cho phát âm thanh sau khi người dùng đã tương tác với trang.
+        [880, 1320].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const start = audioCtx.currentTime + i * 0.18;
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.25, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+            osc.connect(gain).connect(audioCtx.destination);
+            osc.start(start);
+            osc.stop(start + 0.4);
+        });
+    }
+
+    let refreshTimer = null;
+    function scheduleRefresh() {
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(refreshLiveRegions, 400); // Gộp nhiều sự kiện liên tiếp thành 1 lần tải.
+    }
+
+    async function refreshLiveRegions() {
+        const regions = [...document.querySelectorAll('[data-live-region][id]')];
+        if (regions.length === 0) return;
+        const active = document.activeElement;
+        if (active && regions.some(r => r.contains(active)) && active.matches('input, textarea, select')) {
+            active.addEventListener('blur', scheduleRefresh, { once: true }); // Đang gõ → đợi gõ xong mới cập nhật.
+            return;
+        }
+        try {
+            const response = await fetch(location.href, { headers: { 'X-Live-Refresh': '1' } });
+            if (!response.ok || response.redirected) return;
+            const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+            regions.forEach(region => {
+                const fresh = doc.getElementById(region.id);
+                if (fresh) region.replaceWith(fresh);
+            });
+        } catch { /* Mất mạng tạm thời: bỏ qua, lần thông báo sau sẽ cập nhật. */ }
+    }
+
+    let newOrderCount = 0;
+    const baseTitle = document.title;
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') { newOrderCount = 0; document.title = baseTitle; }
+    });
+
+    function handleOrderChanged(e) {
+        const isNew = e.status === 'Chờ xác nhận';
+        if (isBackOffice) {
+            if (isNew) {
+                showToast(`🔔 Có đơn mới ${e.orderCode} vừa được đặt!`, 'warning');
+                chime();
+                if (document.visibilityState !== 'visible') document.title = `(${++newOrderCount}) Đơn mới · ${baseTitle}`;
+            } else {
+                showToast(`Đơn ${e.orderCode} → ${e.status}`, e.status === 'Đã hủy' ? 'danger' : 'success');
+            }
+        } else if (!isNew) {
+            showToast(`Đơn ${e.orderCode} của bạn: ${e.status}`, e.status === 'Đã hủy' ? 'danger' : 'success');
+        }
+        scheduleRefresh();
+    }
+
+    if (window.signalR && (isBackOffice || watchedCodes().length > 0)) {
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl('/hubs/orders')
+            .withAutomaticReconnect()
+            .configureLogging(signalR.LogLevel.Warning)
+            .build();
+        const subscribe = () => {
+            const codes = watchedCodes();
+            return codes.length ? connection.invoke('WatchOrders', codes) : Promise.resolve();
+        };
+        connection.on('orderChanged', handleOrderChanged);
+        connection.onreconnected(() => { subscribe(); scheduleRefresh(); });
+        connection.start().then(subscribe).catch(() => { /* Không kết nối được: trang vẫn dùng bình thường. */ });
     }
 })();
 
@@ -145,5 +244,28 @@
 
     document.querySelectorAll('input[data-name-only]').forEach(function (input) {
         filterInput(input, function (v) { return v.replace(/[^\p{L}\p{M}\s.'\-]/gu, ''); });
+    });
+})();
+
+// ---------------------------------------------------------------------------
+// Xem trước ảnh món ngay khi Admin chọn file (trước khi bấm Lưu).
+(function () {
+    'use strict';
+    document.querySelectorAll('input[data-image-input]').forEach(function (input) {
+        const box = input.closest('form')?.querySelector('[data-image-preview]');
+        const img = box?.querySelector('img');
+        if (!box || !img) return;
+        input.addEventListener('change', function () {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                alert('Ảnh tối đa 2 MB. Vui lòng chọn ảnh nhỏ hơn.');
+                input.value = '';
+                return;
+            }
+            img.src = URL.createObjectURL(file);
+            img.hidden = false;
+            box.classList.remove('is-empty');
+        });
     });
 })();

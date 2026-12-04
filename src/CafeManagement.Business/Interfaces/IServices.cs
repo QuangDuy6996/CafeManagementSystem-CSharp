@@ -60,6 +60,8 @@ public interface IOrderService
     Task<List<Order>> GetByCustomerPhoneAsync(string? phone);
     Task<Order> CreateOrderAsync(Order order);
     Task UpdateStatusAsync(int orderId, string newStatus, int? processedByUserId = null);
+    /// <summary>Khách tự hủy đơn của chính mình (khớp số điện thoại) khi quán chưa xác nhận.</summary>
+    Task CancelByCustomerAsync(string orderCode, string? customerPhone);
 }
 
 public interface IDashboardService

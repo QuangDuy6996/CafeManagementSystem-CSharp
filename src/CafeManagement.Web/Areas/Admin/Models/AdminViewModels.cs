@@ -54,6 +54,12 @@ public class ProductFormModel
     [StringLength(500, ErrorMessage = "Đường dẫn ảnh tối đa 500 ký tự.")]
     public string? ImageUrl { get; set; }
 
+    [Display(Name = "Ảnh món (JPG, PNG, WEBP, GIF – tối đa 2 MB)")]
+    public IFormFile? ImageFile { get; set; }
+
+    [Display(Name = "Xóa ảnh hiện tại")]
+    public bool RemoveImage { get; set; }
+
     [Display(Name = "Đang kinh doanh (hiển thị trên Web)")]
     public bool IsAvailable { get; set; } = true;
 
