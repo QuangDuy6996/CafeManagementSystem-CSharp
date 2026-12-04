@@ -18,7 +18,19 @@ public class GenericRepository<T> : IRepository<T> where T : class
 
     public async Task<IEnumerable<T>> GetAllAsync() => await _dbSet.AsNoTracking().ToListAsync();
 
-    public async Task<T?> GetByIdAsync(int id) => await _dbSet.FindAsync(id);
+    /// <summary>
+    /// Lấy thực thể theo khóa chính để chỉnh sửa (có theo dõi thay đổi).
+    /// Nếu thực thể đã nằm sẵn trong bộ nhớ đệm của DbContext (ứng dụng Desktop giữ DbContext suốt vòng đời form),
+    /// dữ liệu sẽ được nạp lại từ CSDL để tránh ghi đè lên thay đổi của người dùng/ứng dụng khác (ví dụ Web).
+    /// </summary>
+    public async Task<T?> GetByIdAsync(int id)
+    {
+        var tracked = _dbSet.Local.FindEntry(id);
+        if (tracked is { State: EntityState.Unchanged })
+            await tracked.ReloadAsync();
+
+        return await _dbSet.FindAsync(id);
+    }
 
     public async Task<IEnumerable<T>> FindAsync(Expression<Func<T, bool>> predicate)
         => await _dbSet.AsNoTracking().Where(predicate).ToListAsync();

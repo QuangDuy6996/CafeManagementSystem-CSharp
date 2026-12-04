@@ -1,46 +1,98 @@
-using CafeManagement.Core.Entities;
+using CafeManagement.Desktop.UI;
 
 namespace CafeManagement.Desktop.Forms;
 
 partial class TableManagementForm
 {
-    private DataGridView dgvTables = null!;
+    private PageHeader header = null!;
+    private Button btnAdd = null!;
+    private ComboBox cboAreaFilter = null!;
+    private Button btnRefresh = null!;
+    private Label lblLegend = null!;
+    private FlowLayoutPanel flowTables = null!;
+    private Label lblEmpty = null!;
+
+    private EditorPanel editor = null!;
     private TextBox txtName = null!;
-    private TextBox txtArea = null!;
+    private ComboBox cboArea = null!;
     private NumericUpDown numCapacity = null!;
     private ComboBox cboStatus = null!;
-    private Button btnAdd = null!;
-    private Button btnUpdate = null!;
-    private Button btnDelete = null!;
 
     private void InitializeComponent()
     {
-        Text = "Quản lý Bàn phục vụ";
-        ClientSize = new Size(760, 440);
-        StartPosition = FormStartPosition.CenterParent;
+        SuspendLayout();
+        AutoScaleDimensions = new SizeF(96F, 96F);
+        AutoScaleMode = AutoScaleMode.Dpi;
+        Text = "Sơ đồ bàn";
+        ClientSize = new Size(1140, 700);
+        MinimumSize = new Size(960, 600);
+        MaximizeBox = true;
 
-        dgvTables = new DataGridView { Location = new Point(15, 15), Size = new Size(440, 405), ReadOnly = true, SelectionMode = DataGridViewSelectionMode.FullRowSelect, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill };
-        dgvTables.SelectionChanged += DgvTables_SelectionChanged;
+        var content = new Panel { Dock = DockStyle.Fill, Padding = new Padding(24, 20, 24, 16) };
+        header = new PageHeader("Sơ đồ bàn", "Xem nhanh tình trạng các bàn theo khu vực; chọn một bàn để cập nhật thông tin");
+        btnAdd = Theme.Button("+  Thêm bàn");
+        header.AddAction(btnAdd);
 
-        int x = 475;
-        Controls.Add(new Label { Text = "Tên bàn:", Location = new Point(x, 20), AutoSize = true });
-        txtName = new TextBox { Location = new Point(x, 42), Width = 260 };
-        Controls.Add(new Label { Text = "Khu vực:", Location = new Point(x, 82), AutoSize = true });
-        txtArea = new TextBox { Location = new Point(x, 104), Width = 260, Text = "Tầng 1" };
-        Controls.Add(new Label { Text = "Sức chứa:", Location = new Point(x, 144), AutoSize = true });
-        numCapacity = new NumericUpDown { Location = new Point(x, 166), Width = 260, Minimum = 1, Maximum = 20, Value = 4 };
-        Controls.Add(new Label { Text = "Trạng thái:", Location = new Point(x, 206), AutoSize = true });
-        cboStatus = new ComboBox { Location = new Point(x, 228), Width = 260, DropDownStyle = ComboBoxStyle.DropDownList };
-        cboStatus.Items.AddRange(CafeTable.AllowedStatuses);
-        cboStatus.SelectedIndex = 0;
+        var toolbar = Theme.Toolbar();
+        cboAreaFilter = Theme.ComboBox(200);
+        cboAreaFilter.Anchor = AnchorStyles.Left;
+        cboAreaFilter.Margin = new Padding(0, 0, 8, 8);
+        btnRefresh = Theme.Button("Làm mới (F5)", ButtonKind.Secondary);
+        lblLegend = new Label { AutoSize = false, Size = new Size(10, 22), Font = Theme.Body, Margin = new Padding(12, 7, 0, 8) };
+        lblLegend.Paint += LblLegend_Paint;
+        toolbar.Controls.AddRange(new Control[] { cboAreaFilter, btnRefresh, lblLegend });
 
-        btnAdd = new Button { Text = "Thêm", Location = new Point(x, 275), Width = 80, Height = 32 };
-        btnUpdate = new Button { Text = "Cập nhật", Location = new Point(x + 90, 275), Width = 80, Height = 32 };
-        btnDelete = new Button { Text = "Xóa", Location = new Point(x + 180, 275), Width = 80, Height = 32 };
-        btnAdd.Click += BtnAdd_Click;
-        btnUpdate.Click += BtnUpdate_Click;
-        btnDelete.Click += BtnDelete_Click;
+        var body = new Panel { Dock = DockStyle.Fill };
+        var mapCard = Theme.Card(new Padding(1));
+        mapCard.Dock = DockStyle.Fill;
+        flowTables = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoScroll = true,
+            BackColor = Theme.Surface,
+            Padding = new Padding(20, 16, 8, 8),
+            WrapContents = true
+        };
+        lblEmpty = new Label
+        {
+            Dock = DockStyle.Fill,
+            Text = "Chưa có bàn nào. Bấm \"Thêm bàn\" để tạo bàn đầu tiên.",
+            TextAlign = ContentAlignment.MiddleCenter,
+            ForeColor = Theme.MutedText,
+            BackColor = Theme.Surface,
+            Visible = false
+        };
+        mapCard.Controls.Add(flowTables);
+        mapCard.Controls.Add(lblEmpty);
 
-        Controls.AddRange(new Control[] { dgvTables, txtName, txtArea, numCapacity, cboStatus, btnAdd, btnUpdate, btnDelete });
+        editor = new EditorPanel(340);
+        txtName = Theme.TextBox("VD: Bàn 11", maxLength: 50);
+        cboArea = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDown,
+            Font = Theme.Input,
+            MaxLength = 50,
+            AutoCompleteMode = AutoCompleteMode.SuggestAppend,
+            AutoCompleteSource = AutoCompleteSource.ListItems
+        };
+        numCapacity = Theme.Number(1, 20);
+        cboStatus = Theme.ComboBox();
+        editor.Fields.AddField("TÊN BÀN *", txtName);
+        editor.Fields.AddField("KHU VỰC *", cboArea);
+        editor.Fields.AddField("SỨC CHỨA (SỐ CHỖ NGỒI)", numCapacity);
+        editor.Fields.AddField("TRẠNG THÁI", cboStatus);
+        editor.FinishFields();
+
+        body.Controls.Add(mapCard);
+        body.Controls.Add(new Panel { Dock = DockStyle.Right, Width = 16 });
+        body.Controls.Add(editor);
+
+        content.Controls.Add(body);
+        content.StackTop(header, toolbar);
+
+        Controls.Add(content);
+        Controls.Add(CreateStatusBar("Nhấp vào một bàn để chỉnh sửa  ·  Ctrl+S: lưu  ·  F5: làm mới  ·  Esc: đóng"));
+        ResumeLayout(false);
+        PerformLayout();
     }
 }

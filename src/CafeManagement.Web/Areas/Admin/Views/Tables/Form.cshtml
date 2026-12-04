@@ -1,0 +1,51 @@
+@model TableFormModel
+@{
+    bool isNew = Model.TableId == 0;
+    ViewData["Title"] = isNew ? "Thêm bàn" : "Sửa " + Model.TableName;
+}
+
+<div class="admin-head">
+    <div>
+        <a asp-action="Index" class="link-coffee small">← Sơ đồ bàn</a>
+        <h1 class="mt-1">@(isNew ? "Thêm bàn mới" : "Cập nhật bàn")</h1>
+    </div>
+</div>
+
+<div class="panel" style="max-width:640px">
+    <form asp-action="Save" method="post" class="panel-body" data-submit-once>
+        <input type="hidden" asp-for="TableId" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="TableName" class="form-label"></label>
+                <input asp-for="TableName" class="form-control" maxlength="50" placeholder="VD: Bàn 11" />
+                <span asp-validation-for="TableName" class="field-error"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Area" class="form-label"></label>
+                <input asp-for="Area" class="form-control" maxlength="50" list="areas" />
+                <datalist id="areas">@foreach (var a in Model.ExistingAreas) { <option value="@a"></option> }</datalist>
+                <span asp-validation-for="Area" class="field-error"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Capacity" class="form-label"></label>
+                <input asp-for="Capacity" type="number" min="1" max="20" class="form-control" />
+                <span asp-validation-for="Capacity" class="field-error"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Status" class="form-label"></label>
+                <select asp-for="Status" class="form-select" asp-items="@(new SelectList(TableStatuses.All))"></select>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-coffee">@(isNew ? "Thêm bàn" : "Lưu thay đổi")</button>
+            <a asp-action="Index" class="btn btn-outline-coffee">Hủy</a>
+        </div>
+    </form>
+    @if (!isNew)
+    {
+        <form asp-action="Delete" asp-route-id="@Model.TableId" method="post" class="panel-body border-top" data-confirm="Xóa bàn này khỏi sơ đồ? Thao tác không thể hoàn tác.">
+            <button type="submit" class="btn btn-danger-soft">Xóa bàn</button>
+        </form>
+    }
+</div>

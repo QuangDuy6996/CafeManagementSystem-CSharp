@@ -1,48 +1,94 @@
 @model MenuViewModel
 @{ ViewData["Title"] = "Trang chủ"; }
 
-<section class="hero-banner mb-4">
-    <div class="row align-items-center">
-        <div class="col-md-8">
-            <h1 class="fw-bold mb-2">Hương vị Cà phê Nguyên bản</h1>
-            <p class="mb-3">Đặt món trực tuyến nhanh chóng — đơn hàng được đồng bộ tức thì tới quầy thu ngân Desktop của quán.</p>
-            <a asp-controller="Menu" asp-action="Index" class="btn btn-light fw-semibold">Khám phá Thực đơn</a>
+<section class="hero mb-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="hero-eyebrow">Rang xay mỗi sáng · Pha bằng cả tấm lòng</span>
+            <h1 class="hero-title">Hương vị cà phê <span class="text-caramel">nguyên bản</span> cho ngày mới đầy năng lượng</h1>
+            <p class="hero-lead">Đặt món trực tuyến chỉ trong vài giây — đơn hàng được chuyển ngay tới quầy pha chế và bạn có thể theo dõi trạng thái theo thời gian thực.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-controller="Menu" asp-action="Index" class="btn btn-light btn-lg fw-semibold px-4">Xem thực đơn</a>
+                <a asp-controller="Orders" asp-action="Track" class="btn btn-outline-light btn-lg px-4">Tra cứu đơn hàng</a>
+            </div>
+        </div>
+        <div class="col-lg-5 d-none d-lg-block">
+            <div class="hero-visual" aria-hidden="true">
+                <span class="hero-cup">☕</span>
+                <span class="hero-float hero-float-1">🥐</span>
+                <span class="hero-float hero-float-2">🍹</span>
+            </div>
         </div>
     </div>
 </section>
 
-<h4 class="fw-bold mb-3">Danh mục nổi bật</h4>
-<div class="d-flex flex-wrap gap-2 mb-4">
-    @foreach (var cat in Model.Categories)
-    {
-        <a asp-controller="Menu" asp-action="Index" asp-route-categoryId="@cat.CategoryId" class="btn btn-outline-secondary btn-sm">
-            @cat.CategoryName
-        </a>
-    }
-</div>
+<section class="row g-3 mb-5" aria-label="Lợi ích khi đặt online">
+    <div class="col-md-4">
+        <div class="feature-card">
+            <span class="feature-icon" aria-hidden="true">⚡</span>
+            <div><h2 class="feature-title">Đặt món siêu nhanh</h2><p class="feature-text">Chọn món, điền tên và nhận mã đơn ngay — không cần tạo tài khoản.</p></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="feature-card">
+            <span class="feature-icon" aria-hidden="true">🔄</span>
+            <div><h2 class="feature-title">Đồng bộ tức thì</h2><p class="feature-text">Đơn của bạn hiện ngay trên máy thu ngân của quán để pha chế kịp thời.</p></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="feature-card">
+            <span class="feature-icon" aria-hidden="true">📍</span>
+            <div><h2 class="feature-title">Theo dõi trạng thái</h2><p class="feature-text">Tra cứu bằng mã đơn để biết món đang được chuẩn bị tới đâu.</p></div>
+        </div>
+    </div>
+</section>
 
-<h4 class="fw-bold mb-3">Món được yêu thích</h4>
-<div class="row g-3">
-    @foreach (var item in Model.Products)
-    {
-        <div class="col-12 col-sm-6 col-lg-3">
-            <div class="card product-card shadow-sm h-100">
-                <div class="card-body d-flex flex-column">
-                    <span class="badge bg-secondary align-self-start mb-2">@item.Category?.CategoryName</span>
-                    <h6 class="card-title fw-bold">@item.ProductName</h6>
-                    <p class="card-text text-muted small flex-grow-1">@item.Description</p>
-                    <div class="d-flex justify-content-between align-items-center mt-2">
-                        <span class="fw-bold text-danger">@item.Price.ToString("N0") đ</span>
-                        <div class="d-flex gap-1">
-                            <a asp-controller="Menu" asp-action="Details" asp-route-id="@item.ProductId" class="btn btn-sm btn-outline-secondary">Chi tiết</a>
-                            <form asp-controller="Cart" asp-action="Add" method="post">
-                                <input type="hidden" name="productId" value="@item.ProductId" />
-                                <button type="submit" class="btn btn-sm btn-coffee">Chọn</button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
+@if (Model.Categories.Any())
+{
+    <section class="mb-5">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Khám phá</span>
+                <h2 class="section-title">Danh mục thực đơn</h2>
             </div>
         </div>
+        <div class="chip-list">
+            @foreach (var cat in Model.Categories)
+            {
+                <a asp-controller="Menu" asp-action="Index" asp-route-categoryId="@cat.CategoryId" class="chip">
+                    <span aria-hidden="true">@ProductVisuals.Emoji(cat.CategoryName)</span> @cat.CategoryName
+                </a>
+            }
+        </div>
+    </section>
+}
+
+<section>
+    <div class="section-head">
+        <div>
+            <span class="eyebrow">Gợi ý hôm nay</span>
+            <h2 class="section-title">Món được yêu thích</h2>
+        </div>
+        <a asp-controller="Menu" asp-action="Index" class="link-coffee">Xem tất cả →</a>
+    </div>
+
+    @if (!Model.Products.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true">☕</div>
+            <h3 class="empty-title">Thực đơn đang được cập nhật</h3>
+            <p class="empty-text">Quán đang chuẩn bị món mới, bạn quay lại sau ít phút nhé!</p>
+        </div>
     }
-</div>
+    else
+    {
+        <div class="row g-3 g-lg-4">
+            @foreach (var item in Model.Products)
+            {
+                <div class="col-6 col-md-4 col-lg-3">
+                    <partial name="_ProductCard" model="item" />
+                </div>
+            }
+        </div>
+    }
+</section>

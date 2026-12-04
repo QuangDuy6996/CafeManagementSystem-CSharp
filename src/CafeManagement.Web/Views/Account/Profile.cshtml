@@ -1,0 +1,83 @@
+@model AccountPageViewModel
+@{
+    ViewData["Title"] = "Tài khoản của tôi";
+    bool isCustomer = Model.Profile.RoleName == RoleNames.Customer;
+    string roleText = Model.Profile.RoleName switch
+    {
+        RoleNames.Admin => "Quản trị viên",
+        RoleNames.Staff => "Nhân viên",
+        _ => "Khách hàng thành viên"
+    };
+}
+
+<div class="page-head mb-4">
+    <div>
+        <h1 class="page-title">Tài khoản của tôi</h1>
+        <p class="page-subtitle mb-0">@Model.Profile.Username · @roleText</p>
+    </div>
+    @if (isCustomer)
+    {
+        <a asp-action="Orders" class="btn btn-outline-coffee">Xem đơn hàng của tôi</a>
+    }
+    else
+    {
+        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-coffee">Vào trang quản trị</a>
+    }
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card-soft p-4 h-100">
+            <h2 class="section-title h5 mb-3">Thông tin cá nhân</h2>
+            <form asp-action="Profile" method="post" data-submit-once novalidate>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+                <div class="mb-3">
+                    <label asp-for="Profile.FullName" class="form-label">Họ và tên</label>
+                    <input asp-for="Profile.FullName" class="form-control" maxlength="100" data-name-only />
+                    <span asp-validation-for="Profile.FullName" class="field-error"></span>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label asp-for="Profile.Phone" class="form-label">Số điện thoại</label>
+                        <input asp-for="Profile.Phone" type="tel" class="form-control" maxlength="10" inputmode="numeric" data-digits-only />
+                        <span asp-validation-for="Profile.Phone" class="field-error"></span>
+                        @if (isCustomer)
+                        {
+                            <div class="form-text">Lịch sử đơn hàng được tra theo số điện thoại này.</div>
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Profile.Email" class="form-label">Email</label>
+                        <input asp-for="Profile.Email" type="email" class="form-control" maxlength="100" />
+                        <span asp-validation-for="Profile.Email" class="field-error"></span>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-coffee">Lưu thay đổi</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card-soft p-4 h-100">
+            <h2 class="section-title h5 mb-3">Đổi mật khẩu</h2>
+            <form asp-action="ChangePassword" method="post" data-submit-once novalidate>
+                <span asp-validation-for="Password" class="field-error d-block mb-2"></span>
+                <div class="mb-3">
+                    <label asp-for="Password.CurrentPassword" class="form-label"></label>
+                    <input asp-for="Password.CurrentPassword" class="form-control" autocomplete="current-password" />
+                    <span asp-validation-for="Password.CurrentPassword" class="field-error"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Password.NewPassword" class="form-label"></label>
+                    <input asp-for="Password.NewPassword" class="form-control" autocomplete="new-password" placeholder="Ít nhất 6 ký tự, có chữ và số" />
+                    <span asp-validation-for="Password.NewPassword" class="field-error"></span>
+                </div>
+                <div class="mb-4">
+                    <label asp-for="Password.ConfirmNewPassword" class="form-label"></label>
+                    <input asp-for="Password.ConfirmNewPassword" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="Password.ConfirmNewPassword" class="field-error"></span>
+                </div>
+                <button type="submit" class="btn btn-outline-coffee">Đổi mật khẩu</button>
+            </form>
+        </div>
+    </div>
+</div>

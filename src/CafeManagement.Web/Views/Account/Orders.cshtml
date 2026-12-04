@@ -1,0 +1,47 @@
+@model List<Order>
+@{
+    ViewData["Title"] = "Đơn hàng của tôi";
+}
+
+<div class="page-head mb-4">
+    <div>
+        <h1 class="page-title">Đơn hàng của tôi</h1>
+        <p class="page-subtitle mb-0">Các đơn đã đặt bằng số điện thoại trong tài khoản của bạn.</p>
+    </div>
+    <a asp-controller="Menu" asp-action="Index" class="btn btn-coffee">Đặt thêm món</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state">
+        <div class="empty-icon" aria-hidden="true">🧾</div>
+        <h2 class="empty-title">Bạn chưa có đơn hàng nào</h2>
+        <p class="empty-text">Hãy chọn món yêu thích trong thực đơn và đặt ngay nhé!</p>
+        <a asp-controller="Menu" asp-action="Index" class="btn btn-coffee">Xem thực đơn</a>
+    </div>
+}
+else
+{
+    <div class="card-soft p-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-cafe mb-0 align-middle">
+                <thead>
+                    <tr><th>Mã đơn</th><th>Thời gian</th><th>Món</th><th class="text-end">Tổng tiền</th><th>Trạng thái</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@o.OrderCode</td>
+                            <td>@o.OrderDate.ToVnDateTime()</td>
+                            <td class="text-muted small">@string.Join(", ", o.OrderDetails.Select(d => $"{d.Product?.ProductName} ×{d.Quantity}"))</td>
+                            <td class="text-end fw-semibold">@o.TotalAmount.ToVnd()</td>
+                            <td><span class="status-badge @ProductVisuals.StatusClass(o.Status)">@o.Status</span></td>
+                            <td class="text-end"><a asp-controller="Orders" asp-action="Track" asp-route-code="@o.OrderCode" class="link-coffee small">Chi tiết</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

@@ -2,6 +2,7 @@ namespace CafeManagement.Core.Exceptions;
 
 /// <summary>
 /// Ngoại lệ gốc cho toàn bộ hệ thống quản lý quán cà phê.
+/// Mọi lỗi nghiệp vụ đều kế thừa lớp này để tầng giao diện hiển thị thông báo thân thiện.
 /// </summary>
 public abstract class CafeAppException : Exception
 {
@@ -23,7 +24,7 @@ public class ValidationException : CafeAppException
 public class NotFoundException : CafeAppException
 {
     public NotFoundException(string entityName, object key)
-        : base($"Không tìm thấy {entityName} với mã '{key}'.") { }
+        : base($"Không tìm thấy {entityName} với mã '{key}'. Dữ liệu có thể đã bị xóa — vui lòng tải lại danh sách.") { }
 }
 
 /// <summary>
@@ -40,4 +41,5 @@ public class AuthenticationException : CafeAppException
 public class BusinessRuleException : CafeAppException
 {
     public BusinessRuleException(string message) : base(message) { }
+    public BusinessRuleException(string message, Exception innerException) : base(message, innerException) { }
 }

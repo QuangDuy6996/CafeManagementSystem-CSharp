@@ -1,6 +1,9 @@
 using CafeManagement.Core.Entities;
+using CafeManagement.Core.Exceptions;
 using CafeManagement.Core.Interfaces;
 using CafeManagement.Data.Context;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 namespace CafeManagement.Data.Repositories;
 
@@ -28,7 +31,32 @@ public class UnitOfWork : IUnitOfWork
     public IRepository<Order> Orders { get; }
     public IRepository<OrderDetail> OrderDetails { get; }
 
-    public Task<int> SaveChangesAsync() => _context.SaveChangesAsync();
+    /// <summary>
+    /// Lưu toàn bộ thay đổi trong một giao dịch. Khi CSDL từ chối (trùng khóa, vi phạm ràng buộc...),
+    /// các thay đổi đang chờ sẽ bị hủy để DbContext không "kẹt" ở trạng thái lỗi cho các thao tác sau,
+    /// và lỗi kỹ thuật được chuyển thành thông báo nghiệp vụ dễ hiểu.
+    /// </summary>
+    public async Task<int> SaveChangesAsync()
+    {
+        try
+        {
+            return await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            _context.ChangeTracker.Clear();
+            throw new BusinessRuleException(TranslateDatabaseError(ex), ex);
+        }
+    }
+
+    private static string TranslateDatabaseError(DbUpdateException ex) => ex switch
+    {
+        DbUpdateConcurrencyException => "Dữ liệu vừa bị thay đổi bởi người dùng khác. Vui lòng tải lại và thử lại.",
+        { InnerException: SqlException { Number: 2601 or 2627 } } => "Dữ liệu bị trùng với bản ghi đã có (ví dụ: tên hoặc mã đã tồn tại).",
+        { InnerException: SqlException { Number: 547 } } => "Thao tác vi phạm ràng buộc dữ liệu: bản ghi đang được sử dụng ở nơi khác hoặc giá trị không hợp lệ.",
+        { InnerException: SqlException { Number: 2628 or 8152 } } => "Dữ liệu nhập vào dài hơn giới hạn cho phép.",
+        _ => "Không thể lưu dữ liệu vào cơ sở dữ liệu. Vui lòng thử lại."
+    };
 
     public void Dispose() => _context.Dispose();
 }

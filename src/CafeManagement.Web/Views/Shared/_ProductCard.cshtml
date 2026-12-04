@@ -1,0 +1,35 @@
+@model Product
+@inject IWebHostEnvironment Env
+@{
+    bool hasImage = ProductVisuals.HasImage(Env, Model.ImageUrl);
+    string returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<article class="product-card h-100">
+    <a class="product-thumb @ProductVisuals.ThemeClass(Model.CategoryId)" asp-controller="Menu" asp-action="Details" asp-route-id="@Model.ProductId" tabindex="-1" aria-hidden="true">
+        @if (hasImage)
+        {
+            <img src="@Model.ImageUrl" alt="" loading="lazy" />
+        }
+        else
+        {
+            <span class="product-emoji">@ProductVisuals.Emoji(Model.Category?.CategoryName)</span>
+        }
+    </a>
+    <div class="product-body">
+        <span class="product-category">@Model.Category?.CategoryName</span>
+        <h3 class="product-name">
+            <a asp-controller="Menu" asp-action="Details" asp-route-id="@Model.ProductId">@Model.ProductName</a>
+        </h3>
+        <p class="product-desc">@Model.Description</p>
+        <div class="product-footer">
+            <span class="price">@Model.Price.ToVnd()</span>
+            <form asp-controller="Cart" asp-action="Add" method="post" data-ajax-cart>
+                <input type="hidden" name="productId" value="@Model.ProductId" />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <button type="submit" class="btn btn-coffee btn-sm btn-add" aria-label="Thêm @Model.ProductName vào giỏ hàng">
+                    <span aria-hidden="true">+</span> Thêm
+                </button>
+            </form>
+        </div>
+    </div>
+</article>

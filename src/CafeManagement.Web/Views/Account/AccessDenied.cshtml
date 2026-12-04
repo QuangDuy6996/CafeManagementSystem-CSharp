@@ -1,0 +1,12 @@
+@{
+    ViewData["Title"] = "Không có quyền truy cập";
+}
+<div class="empty-state">
+    <div class="empty-icon" aria-hidden="true">🔒</div>
+    <h1 class="empty-title">Bạn không có quyền truy cập trang này</h1>
+    <p class="empty-text">Trang này chỉ dành cho tài khoản có quyền phù hợp. Hãy đăng nhập bằng tài khoản khác hoặc quay lại trang chủ.</p>
+    <div class="d-flex gap-2 justify-content-center">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-coffee">Về trang chủ</a>
+        <form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="btn btn-outline-coffee">Đăng nhập tài khoản khác</button></form>
+    </div>
+</div>

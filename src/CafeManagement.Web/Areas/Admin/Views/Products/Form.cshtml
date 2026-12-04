@@ -1,0 +1,64 @@
+@model ProductFormModel
+@{
+    bool isNew = Model.ProductId == 0;
+    ViewData["Title"] = isNew ? "Thêm món" : "Sửa món";
+}
+
+<div class="admin-head">
+    <div>
+        <a asp-action="Index" class="link-coffee small">← Danh sách món</a>
+        <h1 class="mt-1">@(isNew ? "Thêm món mới" : "Cập nhật món: " + Model.ProductName)</h1>
+    </div>
+</div>
+
+<div class="panel" style="max-width:760px">
+    <form asp-action="Save" method="post" class="panel-body" data-submit-once>
+        <input type="hidden" asp-for="ProductId" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <div class="row g-3">
+            <div class="col-md-7">
+                <label asp-for="ProductName" class="form-label"></label>
+                <input asp-for="ProductName" class="form-control" maxlength="150" placeholder="VD: Cà phê sữa đá" />
+                <span asp-validation-for="ProductName" class="field-error"></span>
+            </div>
+            <div class="col-md-5">
+                <label asp-for="CategoryId" class="form-label"></label>
+                <select asp-for="CategoryId" asp-items="Model.CategoryOptions" class="form-select">
+                    <option value="0">— Chọn danh mục —</option>
+                </select>
+                <span asp-validation-for="CategoryId" class="field-error"></span>
+            </div>
+            <div class="col-md-5">
+                <label asp-for="Price" class="form-label"></label>
+                <input asp-for="Price" type="number" min="1000" max="10000000" step="500" class="form-control" value="@Model.Price.ToString("0")" />
+                <span asp-validation-for="Price" class="field-error"></span>
+                <div class="form-text">Từ 1.000 đ đến 10.000.000 đ, bội số của 500 đ.</div>
+            </div>
+            <div class="col-md-7">
+                <label asp-for="ImageUrl" class="form-label"></label>
+                <input asp-for="ImageUrl" class="form-control" maxlength="500" placeholder="/images/products/ten-anh.jpg (không bắt buộc)" />
+                <span asp-validation-for="ImageUrl" class="field-error"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="3" maxlength="500"></textarea>
+                <span asp-validation-for="Description" class="field-error"></span>
+            </div>
+            <div class="col-12 form-check ms-1">
+                <input asp-for="IsAvailable" class="form-check-input" />
+                <label asp-for="IsAvailable" class="form-check-label"></label>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-coffee">@(isNew ? "Thêm món" : "Lưu thay đổi")</button>
+            <a asp-action="Index" class="btn btn-outline-coffee">Hủy</a>
+        </div>
+    </form>
+    @if (!isNew)
+    {
+        <form asp-action="Delete" asp-route-id="@Model.ProductId" method="post" class="panel-body border-top" data-confirm="Xóa món này khỏi thực đơn? Thao tác không thể hoàn tác.">
+            <button type="submit" class="btn btn-danger-soft">Xóa món</button>
+            <span class="small text-muted-2 ms-2">Món đã có trong đơn hàng sẽ không xóa được — hãy tạm ngừng bán thay vì xóa.</span>
+        </form>
+    }
+</div>

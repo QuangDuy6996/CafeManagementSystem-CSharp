@@ -1,0 +1,44 @@
+@model CategoryFormModel
+@{
+    bool isNew = Model.CategoryId == 0;
+    ViewData["Title"] = isNew ? "Thêm danh mục" : "Sửa danh mục";
+}
+
+<div class="admin-head">
+    <div>
+        <a asp-action="Index" class="link-coffee small">← Danh mục</a>
+        <h1 class="mt-1">@(isNew ? "Thêm danh mục" : "Cập nhật danh mục")</h1>
+    </div>
+</div>
+
+<div class="panel" style="max-width:640px">
+    <form asp-action="Save" method="post" class="panel-body" data-submit-once>
+        <input type="hidden" asp-for="CategoryId" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <div class="mb-3">
+            <label asp-for="CategoryName" class="form-label"></label>
+            <input asp-for="CategoryName" class="form-control" maxlength="100" placeholder="VD: Trà sữa" />
+            <span asp-validation-for="CategoryName" class="field-error"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="3" maxlength="255"></textarea>
+            <span asp-validation-for="Description" class="field-error"></span>
+        </div>
+        <div class="form-check">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label"></label>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-coffee">@(isNew ? "Thêm danh mục" : "Lưu thay đổi")</button>
+            <a asp-action="Index" class="btn btn-outline-coffee">Hủy</a>
+        </div>
+    </form>
+    @if (!isNew)
+    {
+        <form asp-action="Delete" asp-route-id="@Model.CategoryId" method="post" class="panel-body border-top" data-confirm="Xóa danh mục này? Thao tác không thể hoàn tác.">
+            <button type="submit" class="btn btn-danger-soft">Xóa danh mục</button>
+            <span class="small text-muted-2 ms-2">Chỉ xóa được danh mục chưa có món.</span>
+        </form>
+    }
+</div>

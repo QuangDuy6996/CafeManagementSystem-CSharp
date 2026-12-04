@@ -1,0 +1,64 @@
+@model ProductListViewModel
+@{
+    ViewData["Title"] = "Sản phẩm";
+    bool isAdmin = User.IsInRole(RoleNames.Admin);
+    string returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="admin-head">
+    <div>
+        <h1>Thực đơn &amp; sản phẩm</h1>
+        <p>@Model.Products.Count món · @Model.Products.Count(p => p.IsAvailable) món đang bán@(isAdmin ? "" : " · Nhân viên có thể bật/tắt món khi tạm hết")</p>
+    </div>
+    @if (isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-coffee">+ Thêm món mới</a>
+    }
+</div>
+
+<form method="get" class="filter-bar" role="search">
+    <select name="categoryId" class="form-select" onchange="this.form.submit()" aria-label="Lọc theo danh mục">
+        <option value="">Tất cả danh mục</option>
+        @foreach (var c in Model.Categories)
+        {
+            <option value="@c.CategoryId" selected="@(c.CategoryId == Model.CategoryId)">@c.CategoryName</option>
+        }
+    </select>
+    <input type="search" name="keyword" value="@Model.Keyword" class="form-control" maxlength="100" placeholder="Tìm theo tên món..." aria-label="Từ khóa" />
+    <button type="submit" class="btn btn-coffee">Tìm</button>
+</form>
+
+<div class="panel">
+    @if (Model.Products.Count == 0)
+    {
+        <div class="panel-body text-center text-muted-2 py-5">Không tìm thấy món nào.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-cafe mb-0 align-middle">
+                <thead><tr><th>Tên món</th><th>Danh mục</th><th class="text-end">Giá bán</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model.Products)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@p.ProductName<div class="small text-muted-2 fw-normal text-truncate" style="max-width:340px">@p.Description</div></td>
+                            <td>@p.Category?.CategoryName</td>
+                            <td class="text-end fw-semibold text-nowrap">@p.Price.ToVnd()</td>
+                            <td><span class="status-badge @(p.IsAvailable ? "status-available" : "status-muted")">@(p.IsAvailable ? "Đang bán" : "Ngừng bán")</span></td>
+                            <td class="text-end text-nowrap">
+                                <form asp-action="ToggleAvailability" asp-route-id="@p.ProductId" asp-route-returnUrl="@returnUrl" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-coffee btn-sm-action">@(p.IsAvailable ? "Tạm ngừng" : "Mở bán")</button>
+                                </form>
+                                @if (isAdmin)
+                                {
+                                    <a asp-action="Edit" asp-route-id="@p.ProductId" class="btn btn-coffee btn-sm-action">Sửa</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

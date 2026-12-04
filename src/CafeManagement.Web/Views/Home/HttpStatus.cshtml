@@ -1,0 +1,12 @@
+@model HttpStatusViewModel
+@{ ViewData["Title"] = Model.Title; }
+
+<div class="empty-state">
+    <div class="empty-code" aria-hidden="true">@Model.StatusCode</div>
+    <h1 class="empty-title">@Model.Title</h1>
+    <p class="empty-text">@Model.Message</p>
+    <div class="d-flex flex-wrap gap-2 justify-content-center">
+        <a asp-controller="Menu" asp-action="Index" class="btn btn-coffee">Xem thực đơn</a>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-coffee">Về trang chủ</a>
+    </div>
+</div>

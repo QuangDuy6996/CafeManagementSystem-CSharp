@@ -1,4 +1,5 @@
 using CafeManagement.Business.Interfaces;
+using CafeManagement.Core.Common;
 using CafeManagement.Core.Entities;
 using CafeManagement.Core.Exceptions;
 using CafeManagement.Core.Interfaces;
@@ -16,7 +17,7 @@ public class ProductService : IProductService
     {
         var q = _uow.Products.Query().Include(p => p.Category).AsNoTracking();
 
-        if (categoryId.HasValue && categoryId.Value > 0)
+        if (categoryId is > 0)
             q = q.Where(p => p.CategoryId == categoryId.Value);
 
         if (availableOnly)
@@ -31,13 +32,25 @@ public class ProductService : IProductService
         return await q.OrderBy(p => p.CategoryId).ThenBy(p => p.ProductName).ToListAsync();
     }
 
+    public async Task<List<Product>> GetByIdsAsync(IEnumerable<int> ids)
+    {
+        var idList = ids.Distinct().ToList();
+        if (idList.Count == 0)
+            return new List<Product>();
+
+        return await _uow.Products.Query().Include(p => p.Category).AsNoTracking()
+            .Where(p => idList.Contains(p.ProductId))
+            .ToListAsync();
+    }
+
     public async Task<Product?> GetByIdAsync(int id)
-        => await _uow.Products.Query().Include(p => p.Category).FirstOrDefaultAsync(p => p.ProductId == id);
+        => await _uow.Products.Query().Include(p => p.Category).AsNoTracking().FirstOrDefaultAsync(p => p.ProductId == id);
 
     public async Task<Product> CreateAsync(Product product)
     {
-        product.ProductName = product.ProductName.Trim();
+        Normalize(product);
         product.Validate();
+        await EnsureCategoryExistsAsync(product.CategoryId);
 
         await _uow.Products.AddAsync(product);
         await _uow.SaveChangesAsync();
@@ -46,18 +59,19 @@ public class ProductService : IProductService
 
     public async Task UpdateAsync(Product product)
     {
+        Normalize(product);
+        product.Validate();
+        await EnsureCategoryExistsAsync(product.CategoryId);
+
         var existing = await _uow.Products.GetByIdAsync(product.ProductId)
             ?? throw new NotFoundException("Sản phẩm", product.ProductId);
 
-        existing.ProductName = product.ProductName.Trim();
+        existing.ProductName = product.ProductName;
         existing.CategoryId = product.CategoryId;
         existing.Price = product.Price;
-        existing.ImageUrl = product.ImageUrl?.Trim();
-        existing.Description = product.Description?.Trim();
+        existing.ImageUrl = product.ImageUrl;
+        existing.Description = product.Description;
         existing.IsAvailable = product.IsAvailable;
-        existing.Validate();
-
-        _uow.Products.Update(existing);
         await _uow.SaveChangesAsync();
     }
 
@@ -68,9 +82,23 @@ public class ProductService : IProductService
 
         bool usedInOrders = await _uow.OrderDetails.Query().AnyAsync(od => od.ProductId == id);
         if (usedInOrders)
-            throw new BusinessRuleException("Sản phẩm đã có trong lịch sử đơn hàng, không thể xóa cứng. Hãy chuyển sang trạng thái 'Ngừng bán'.");
+            throw new BusinessRuleException("Sản phẩm đã có trong lịch sử đơn hàng nên không thể xóa. " +
+                                            "Hãy bỏ chọn 'Đang kinh doanh' để ngừng bán món này.");
 
         _uow.Products.Remove(existing);
         await _uow.SaveChangesAsync();
+    }
+
+    private static void Normalize(Product product)
+    {
+        product.ProductName = product.ProductName?.Trim() ?? string.Empty;
+        product.ImageUrl = DomainRules.NormalizeOptional(product.ImageUrl);
+        product.Description = DomainRules.NormalizeOptional(product.Description);
+    }
+
+    private async Task EnsureCategoryExistsAsync(int categoryId)
+    {
+        if (!await _uow.Categories.Query().AnyAsync(c => c.CategoryId == categoryId))
+            throw new ValidationException("Danh mục được chọn không tồn tại.");
     }
 }

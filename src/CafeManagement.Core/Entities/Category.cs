@@ -1,4 +1,4 @@
-using CafeManagement.Core.Exceptions;
+using CafeManagement.Core.Common;
 
 namespace CafeManagement.Core.Entities;
 
@@ -13,9 +13,8 @@ public class Category
 
     public void Validate()
     {
-        if (string.IsNullOrWhiteSpace(CategoryName))
-            throw new ValidationException("Tên danh mục không được để trống.");
-        if (CategoryName.Trim().Length > 100)
-            throw new ValidationException("Tên danh mục không được vượt quá 100 ký tự.");
+        DomainRules.Required(CategoryName, "Tên danh mục");
+        DomainRules.MaxLength(CategoryName, 100, "Tên danh mục");
+        DomainRules.MaxLength(Description, 255, "Mô tả danh mục");
     }
 }

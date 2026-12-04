@@ -1,0 +1,38 @@
+@model string
+@{
+    var steps = new[]
+    {
+        (Title: "Đã tiếp nhận", Hint: "Quán đã nhận đơn của bạn"),
+        (Title: "Đang pha chế", Hint: "Barista đang chuẩn bị món"),
+        (Title: "Hoàn tất", Hint: "Đơn đã được thanh toán")
+    };
+    int current = Model switch
+    {
+        OrderStatuses.Preparing => 1,
+        OrderStatuses.Paid => 2,
+        _ => 0
+    };
+}
+@if (Model == OrderStatuses.Cancelled)
+{
+    <div class="alert alert-cancelled d-flex align-items-center gap-2 mb-0" role="status">
+        <span aria-hidden="true">✕</span>
+        <div><strong>Đơn hàng đã bị hủy.</strong> Nếu cần hỗ trợ, vui lòng liên hệ quầy thu ngân.</div>
+    </div>
+}
+else
+{
+    <ol class="order-steps" aria-label="Tiến trình đơn hàng">
+        @for (int i = 0; i < steps.Length; i++)
+        {
+            string state = i < current || (i == current && current == steps.Length - 1) ? "done" : i == current ? "current" : "todo";
+            <li class="step step-@state" aria-current="@(i == current ? "step" : null)">
+                <span class="step-dot" aria-hidden="true">@(state == "done" ? "✓" : (i + 1).ToString())</span>
+                <span class="step-text">
+                    <span class="step-title">@steps[i].Title</span>
+                    <span class="step-hint">@steps[i].Hint</span>
+                </span>
+            </li>
+        }
+    </ol>
+}

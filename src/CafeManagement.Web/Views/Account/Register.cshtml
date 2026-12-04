@@ -1,0 +1,59 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Đăng ký tài khoản";
+}
+
+<div class="auth-page">
+    <div class="card-soft auth-card auth-card-wide">
+        <div class="text-center mb-4">
+            <div class="auth-icon" aria-hidden="true">🎉</div>
+            <h1 class="page-title mb-1">Tạo tài khoản</h1>
+            <p class="page-subtitle mb-0">Đặt món nhanh hơn và xem lại toàn bộ lịch sử đơn hàng của bạn.</p>
+        </div>
+
+        <form asp-action="Register" method="post" data-submit-once novalidate>
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+
+            <div class="row g-3">
+                <div class="col-12">
+                    <label asp-for="FullName" class="form-label">Họ và tên <span class="text-danger">*</span></label>
+                    <input asp-for="FullName" class="form-control" maxlength="100" autocomplete="name" data-name-only placeholder="VD: Nguyễn Văn An" />
+                    <span asp-validation-for="FullName" class="field-error"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Phone" class="form-label">Số điện thoại <span class="text-danger">*</span></label>
+                    <input asp-for="Phone" type="tel" class="form-control" maxlength="10" inputmode="numeric" autocomplete="tel" data-digits-only placeholder="VD: 0912345678" />
+                    <span asp-validation-for="Phone" class="field-error"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Email" class="form-label">Email</label>
+                    <input asp-for="Email" type="email" class="form-control" maxlength="100" autocomplete="email" placeholder="Không bắt buộc" />
+                    <span asp-validation-for="Email" class="field-error"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Username" class="form-label">Tên đăng nhập <span class="text-danger">*</span></label>
+                    <input asp-for="Username" class="form-control" maxlength="50" autocomplete="username" spellcheck="false" placeholder="Chữ không dấu, số, dấu . hoặc _" />
+                    <span asp-validation-for="Username" class="field-error"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Password" class="form-label">Mật khẩu <span class="text-danger">*</span></label>
+                    <input asp-for="Password" class="form-control" maxlength="100" autocomplete="new-password" placeholder="Ít nhất 6 ký tự, có chữ và số" />
+                    <span asp-validation-for="Password" class="field-error"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ConfirmPassword" class="form-label">Nhập lại mật khẩu <span class="text-danger">*</span></label>
+                    <input asp-for="ConfirmPassword" class="form-control" maxlength="100" autocomplete="new-password" />
+                    <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-coffee btn-lg w-100 mt-4">Đăng ký</button>
+        </form>
+
+        <p class="text-center text-muted mt-4 mb-0">
+            Đã có tài khoản?
+            <a asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl" class="link-coffee fw-semibold">Đăng nhập</a>
+        </p>
+    </div>
+</div>

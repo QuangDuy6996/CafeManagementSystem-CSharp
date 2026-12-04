@@ -1,9 +1,13 @@
+using CafeManagement.Core.Common;
 using CafeManagement.Core.Exceptions;
 
 namespace CafeManagement.Core.Entities;
 
 public class Product : BaseEntity
 {
+    public const decimal MinPrice = 1_000m;
+    public const decimal MaxPrice = 10_000_000m;
+
     private decimal _price;
 
     public int ProductId { get; set; }
@@ -33,11 +37,15 @@ public class Product : BaseEntity
 
     public override void Validate()
     {
-        if (string.IsNullOrWhiteSpace(ProductName))
-            throw new ValidationException("Tên sản phẩm không được để trống.");
+        DomainRules.Required(ProductName, "Tên sản phẩm");
+        DomainRules.MaxLength(ProductName, 150, "Tên sản phẩm");
         if (CategoryId <= 0)
             throw new ValidationException("Vui lòng chọn danh mục hợp lệ cho sản phẩm.");
-        if (Price < 0)
-            throw new ValidationException("Giá sản phẩm không được âm.");
+        if (Price < MinPrice || Price > MaxPrice)
+            throw new ValidationException($"Giá bán phải từ {MinPrice:#,##0} đ đến {MaxPrice:#,##0} đ.");
+        if (Price % 500 != 0)
+            throw new ValidationException("Giá bán phải là bội số của 500 đ (VD: 25.000 đ, 32.500 đ).");
+        DomainRules.MaxLength(ImageUrl, 500, "Đường dẫn ảnh");
+        DomainRules.MaxLength(Description, 500, "Mô tả sản phẩm");
     }
 }

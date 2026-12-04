@@ -1,0 +1,73 @@
+@model OrderListViewModel
+@{
+    ViewData["Title"] = "Đơn hàng";
+    string returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<div class="admin-head">
+    <div>
+        <h1>Đơn hàng</h1>
+        <p>@Model.Orders.Count đơn · @Model.Orders.Count(o => OrderStatuses.IsActive(o.Status)) đơn đang chờ xử lý</p>
+    </div>
+</div>
+
+<form method="get" class="filter-bar" role="search">
+    <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Lọc theo trạng thái">
+        <option value="">Tất cả trạng thái</option>
+        @foreach (var st in OrderStatuses.All)
+        {
+            <option value="@st" selected="@(st == Model.Status)">@st</option>
+        }
+    </select>
+    <input type="search" name="keyword" value="@Model.Keyword" class="form-control" maxlength="100" placeholder="Mã đơn, tên hoặc SĐT khách..." aria-label="Từ khóa" />
+    <button type="submit" class="btn btn-coffee">Tìm</button>
+    @if (!string.IsNullOrEmpty(Model.Status) || !string.IsNullOrEmpty(Model.Keyword))
+    {
+        <a asp-action="Index" class="btn btn-link link-coffee">Xóa bộ lọc</a>
+    }
+</form>
+
+<div class="panel">
+    @if (Model.Orders.Count == 0)
+    {
+        <div class="panel-body text-center text-muted-2 py-5">Không có đơn hàng nào phù hợp với bộ lọc.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-cafe mb-0 align-middle">
+                <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Loại / Bàn</th><th>Thời gian</th><th class="text-end">Tổng tiền</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var o in Model.Orders)
+                    {
+                        <tr>
+                            <td><a asp-action="Details" asp-route-id="@o.OrderId" class="fw-semibold link-coffee">@o.OrderCode</a></td>
+                            <td>@o.CustomerName<div class="small text-muted-2">@(o.CustomerPhone ?? "—")</div></td>
+                            <td>@o.OrderType<div class="small text-muted-2">@(o.Table?.TableName ?? "Không dùng bàn")</div></td>
+                            <td class="text-nowrap">@o.OrderDate.ToVnDateTime()</td>
+                            <td class="text-end fw-semibold text-nowrap">@o.TotalAmount.ToVnd()</td>
+                            <td><span class="status-badge @ProductVisuals.StatusClass(o.Status)">@o.Status</span></td>
+                            <td class="text-end text-nowrap">
+                                @if (OrderStatuses.CanTransition(o.Status, OrderStatuses.Preparing))
+                                {
+                                    <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@o.OrderId" /><input type="hidden" name="status" value="@OrderStatuses.Preparing" /><input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <button type="submit" class="btn btn-outline-coffee btn-sm-action">Pha chế</button>
+                                    </form>
+                                }
+                                @if (OrderStatuses.CanTransition(o.Status, OrderStatuses.Paid))
+                                {
+                                    <form asp-action="UpdateStatus" method="post" class="d-inline" data-confirm="Xác nhận khách đã thanh toán @o.TotalAmount.ToVnd() cho đơn @o.OrderCode?">
+                                        <input type="hidden" name="id" value="@o.OrderId" /><input type="hidden" name="status" value="@OrderStatuses.Paid" /><input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <button type="submit" class="btn btn-coffee btn-sm-action">Thanh toán</button>
+                                    </form>
+                                }
+                                <a asp-action="Details" asp-route-id="@o.OrderId" class="btn btn-link link-coffee btn-sm-action">Chi tiết</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

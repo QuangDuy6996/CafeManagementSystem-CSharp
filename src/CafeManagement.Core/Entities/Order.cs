@@ -1,11 +1,13 @@
+using CafeManagement.Core.Common;
+using CafeManagement.Core.Constants;
 using CafeManagement.Core.Exceptions;
 
 namespace CafeManagement.Core.Entities;
 
 public class Order : BaseEntity
 {
-    public static readonly string[] AllowedTypes = { "Tại quán", "Mang về", "Đặt Web" };
-    public static readonly string[] AllowedStatuses = { "Chờ xác nhận", "Đang pha chế", "Đã thanh toán", "Đã hủy" };
+    public static readonly string[] AllowedTypes = OrderTypes.All;
+    public static readonly string[] AllowedStatuses = OrderStatuses.All;
 
     public int OrderId { get; set; }
     public string OrderCode { get; set; } = string.Empty;
@@ -13,10 +15,10 @@ public class Order : BaseEntity
     public int? UserId { get; set; }
     public string CustomerName { get; set; } = "Khách lẻ";
     public string? CustomerPhone { get; set; }
-    public string OrderType { get; set; } = "Tại quán";
+    public string OrderType { get; set; } = OrderTypes.DineIn;
     public DateTime OrderDate { get; set; } = DateTime.Now;
     public decimal TotalAmount { get; set; }
-    public string Status { get; set; } = "Chờ xác nhận";
+    public string Status { get; set; } = OrderStatuses.Pending;
     public string? Note { get; set; }
 
     public CafeTable? Table { get; set; }
@@ -34,10 +36,12 @@ public class Order : BaseEntity
 
     public override void Validate()
     {
-        if (string.IsNullOrWhiteSpace(OrderCode))
-            throw new ValidationException("Mã đơn hàng không được để trống.");
-        if (string.IsNullOrWhiteSpace(CustomerName))
-            throw new ValidationException("Tên khách hàng không được để trống.");
+        DomainRules.Required(OrderCode, "Mã đơn hàng");
+        DomainRules.MaxLength(OrderCode, 30, "Mã đơn hàng");
+        DomainRules.Required(CustomerName, "Tên khách hàng");
+        DomainRules.MaxLength(CustomerName, 100, "Tên khách hàng");
+        DomainRules.Phone(CustomerPhone);
+        DomainRules.MaxLength(Note, 500, "Ghi chú");
         if (!AllowedTypes.Contains(OrderType))
             throw new ValidationException("Loại đơn hàng không hợp lệ.");
         if (!AllowedStatuses.Contains(Status))

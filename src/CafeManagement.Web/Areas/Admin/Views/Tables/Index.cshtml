@@ -1,0 +1,57 @@
+@model List<CafeTable>
+@{
+    ViewData["Title"] = "Sơ đồ bàn";
+    bool isAdmin = User.IsInRole(RoleNames.Admin);
+    string TileClass(string s) => s == TableStatuses.Occupied ? "is-occupied" : s == TableStatuses.Reserved ? "is-reserved" : "";
+    string BadgeClass(string s) => s == TableStatuses.Occupied ? "status-occupied" : s == TableStatuses.Reserved ? "status-reserved" : "status-available";
+}
+
+<div class="admin-head">
+    <div>
+        <h1>Sơ đồ bàn</h1>
+        <p>
+            @foreach (var st in TableStatuses.All)
+            {
+                <span class="status-badge @BadgeClass(st) me-1">@st: @Model.Count(t => t.Status == st)</span>
+            }
+        </p>
+    </div>
+    @if (isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-coffee">+ Thêm bàn</a>
+    }
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="panel panel-body text-center text-muted-2 py-5">Chưa có bàn nào.</div>
+}
+@foreach (var area in Model.GroupBy(t => t.Area).OrderBy(g => g.Key))
+{
+    <h2 class="area-title">@area.Key <span class="text-muted-2 fw-normal small">· @area.Count() bàn</span></h2>
+    <div class="table-tiles">
+        @foreach (var t in area.OrderBy(t => t.TableName))
+        {
+            <div class="table-tile @TileClass(t.Status)">
+                <div class="d-flex justify-content-between align-items-start">
+                    <h3>@t.TableName</h3>
+                    @if (isAdmin)
+                    {
+                        <a asp-action="Edit" asp-route-id="@t.TableId" class="link-coffee small">Sửa</a>
+                    }
+                </div>
+                <div class="meta">@t.Capacity chỗ ngồi</div>
+                <form asp-action="SetStatus" method="post">
+                    <input type="hidden" name="id" value="@t.TableId" />
+                    <select name="status" class="form-select" onchange="this.form.submit()" aria-label="Trạng thái @t.TableName">
+                        @foreach (var st in TableStatuses.All)
+                        {
+                            <option value="@st" selected="@(st == t.Status)">@st</option>
+                        }
+                    </select>
+                    <noscript><button type="submit" class="btn btn-sm btn-coffee mt-2">Lưu</button></noscript>
+                </form>
+            </div>
+        }
+    </div>
+}

@@ -19,8 +19,10 @@ public class BestSellingProductDto
 public class DashboardSummaryDto
 {
     public int TotalProducts { get; set; }
+    public int TotalTables { get; set; }
     public int AvailableTables { get; set; }
     public int PendingOrders { get; set; }
+    public int TodayPaidOrders { get; set; }
     public decimal TodayRevenue { get; set; }
     public decimal TotalPaidRevenue { get; set; }
 }

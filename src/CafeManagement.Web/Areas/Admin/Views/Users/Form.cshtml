@@ -1,0 +1,77 @@
+@model UserFormModel
+@{
+    bool isNew = Model.UserId == 0;
+    bool isSelf = Model.UserId == User.GetUserId();
+    ViewData["Title"] = isNew ? "Thêm nhân viên" : "Sửa tài khoản";
+}
+
+<div class="admin-head">
+    <div>
+        <a asp-action="Index" asp-route-customers="@Model.IsCustomer" class="link-coffee small">← Danh sách tài khoản</a>
+        <h1 class="mt-1">@(isNew ? "Thêm nhân viên" : $"Cập nhật tài khoản: {Model.Username}")</h1>
+        @if (isSelf) { <p>Đây là tài khoản bạn đang đăng nhập: không thể tự đổi vai trò, tự khóa hoặc tự xóa.</p> }
+    </div>
+</div>
+
+<div class="panel" style="max-width:760px">
+    <form asp-action="Save" method="post" class="panel-body" data-submit-once novalidate>
+        <input type="hidden" asp-for="UserId" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Username" class="form-label"></label>
+                @if (isNew)
+                {
+                    <input asp-for="Username" class="form-control" maxlength="50" spellcheck="false" />
+                }
+                else
+                {
+                    <input asp-for="Username" class="form-control" readonly />
+                }
+                <span asp-validation-for="Username" class="field-error"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="FullName" class="form-label"></label>
+                <input asp-for="FullName" class="form-control" maxlength="100" data-name-only />
+                <span asp-validation-for="FullName" class="field-error"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Phone" class="form-label"></label>
+                <input asp-for="Phone" type="tel" class="form-control" maxlength="10" inputmode="numeric" data-digits-only placeholder="10 chữ số, bắt đầu bằng 0" />
+                <span asp-validation-for="Phone" class="field-error"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" type="email" class="form-control" maxlength="100" />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+            @if (!Model.IsCustomer)
+            {
+                <div class="col-md-6">
+                    <label asp-for="RoleId" class="form-label"></label>
+                    <select asp-for="RoleId" asp-items="Model.RoleOptions" class="form-select" disabled="@isSelf"></select>
+                </div>
+            }
+            <div class="col-md-6">
+                <label asp-for="Password" class="form-label">@(isNew ? "Mật khẩu" : "Đặt lại mật khẩu")</label>
+                <input asp-for="Password" class="form-control" autocomplete="new-password" placeholder="@(isNew ? "Ít nhất 6 ký tự, có chữ và số" : "Để trống nếu không đổi")" />
+                <span asp-validation-for="Password" class="field-error"></span>
+            </div>
+            <div class="col-12 form-check ms-1">
+                <input asp-for="IsActive" class="form-check-input" disabled="@isSelf" />
+                <label asp-for="IsActive" class="form-check-label"></label>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-coffee">@(isNew ? "Tạo tài khoản" : "Lưu thay đổi")</button>
+            <a asp-action="Index" asp-route-customers="@Model.IsCustomer" class="btn btn-outline-coffee">Hủy</a>
+        </div>
+    </form>
+    @if (!isNew && !isSelf)
+    {
+        <form asp-action="Delete" asp-route-id="@Model.UserId" asp-route-customers="@Model.IsCustomer" method="post" class="panel-body border-top" data-confirm="Xóa tài khoản @Model.Username? Thao tác không thể hoàn tác.">
+            <button type="submit" class="btn btn-danger-soft">Xóa tài khoản</button>
+            <span class="small text-muted-2 ms-2">Nhân viên đã xử lý đơn sẽ không xóa được — hãy bỏ chọn "Đang kích hoạt" để khóa.</span>
+        </form>
+    }
+</div>

@@ -1,4 +1,4 @@
-using CafeManagement.Core.Exceptions;
+using CafeManagement.Core.Common;
 
 namespace CafeManagement.Core.Entities;
 
@@ -12,7 +12,8 @@ public class Role
 
     public void Validate()
     {
-        if (string.IsNullOrWhiteSpace(RoleName))
-            throw new ValidationException("Tên vai trò không được để trống.");
+        DomainRules.Required(RoleName, "Tên vai trò");
+        DomainRules.MaxLength(RoleName, 50, "Tên vai trò");
+        DomainRules.MaxLength(Description, 255, "Mô tả vai trò");
     }
 }

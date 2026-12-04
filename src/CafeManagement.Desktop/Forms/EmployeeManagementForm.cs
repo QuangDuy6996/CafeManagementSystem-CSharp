@@ -1,93 +1,254 @@
+using System.ComponentModel;
 using CafeManagement.Business.Interfaces;
+using CafeManagement.Core.Common;
+using CafeManagement.Core.Constants;
 using CafeManagement.Core.Entities;
-using CafeManagement.Core.Exceptions;
+using CafeManagement.Desktop.UI;
 
 namespace CafeManagement.Desktop.Forms;
 
-public partial class EmployeeManagementForm : Form
+[DesignerCategory("Code")]
+public partial class EmployeeManagementForm : BaseForm
 {
+    private sealed record UserRow(int UserId, string Username, string FullName, int RoleId, string RoleText,
+        string Phone, string Email, bool IsActive, string StatusText);
+
+    private const string AdminRoleText = "Quản trị viên";
+    private const string StaffRoleText = "Nhân viên";
+    private const string ActiveText = "Hoạt động";
+    private const string LockedText = "Đã khóa";
+
     private readonly IAuthService _authService;
-    private int _selectedId;
+    private List<UserRow> _allRows = new();
+    private int? _editingId;
 
     public EmployeeManagementForm(IAuthService authService)
     {
         _authService = authService;
         InitializeComponent();
-        Load += async (_, _) => await LoadInitialAsync();
+        BusyTargets = new Control[] { editor.Buttons, btnAdd, btnRefresh };
+        WireEvents();
+        EnterNewMode();
     }
 
-    private async Task LoadInitialAsync()
+    private bool IsEditingSelf => _editingId.HasValue && _editingId == AppSession.CurrentUser?.UserId;
+
+    private void WireEvents()
     {
-        cboRole.DataSource = await _authService.GetAllRolesAsync();
-        cboRole.DisplayMember = "RoleName";
-        cboRole.ValueMember = "RoleId";
-        await LoadUsersAsync();
+        Load += async (_, _) => await RunAsync(async () =>
+        {
+            await LoadRolesAsync();
+            await LoadUsersAsync();
+        });
+        btnRefresh.Click += async (_, _) => await RunAsync(() => LoadUsersAsync(), "Đã làm mới danh sách nhân viên.");
+        searchBox.SearchChanged += (_, _) => ApplyFilter();
+        btnAdd.Click += (_, _) => StartNew();
+
+        dgvUsers.SelectedItemChanged += (_, _) => SyncEditorWithSelection();
+        editor.SaveButton.Click += async (_, _) => await SaveAsync();
+        editor.CancelButton.Click += (_, _) => SyncEditorWithSelection();
+        editor.DeleteButton.Click += async (_, _) => await DeleteAsync();
     }
 
-    private async Task LoadUsersAsync()
+    protected override bool HandleShortcut(Keys keyData)
+    {
+        switch (keyData)
+        {
+            case Keys.F5:
+                btnRefresh.PerformClick();
+                return true;
+            case Keys.Control | Keys.F:
+                searchBox.FocusInput();
+                return true;
+            case Keys.Control | Keys.N:
+                StartNew();
+                return true;
+            case Keys.Control | Keys.S:
+                editor.SaveButton.PerformClick();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // ------------------------------------------------------------------ Dữ liệu
+
+    private async Task LoadRolesAsync()
+    {
+        var roles = await _authService.GetAllRolesAsync();
+        cboRole.DisplayMember = nameof(ListItem.Text);
+        cboRole.ValueMember = nameof(ListItem.Id);
+        cboRole.DataSource = roles.Select(r => new ListItem(r.RoleId, $"{RoleText(r.RoleName)} ({r.RoleName})")).ToList();
+    }
+
+    private static string RoleText(string? roleName)
+        => string.Equals(roleName, RoleNames.Admin, StringComparison.OrdinalIgnoreCase) ? AdminRoleText : StaffRoleText;
+
+    private async Task LoadUsersAsync(int? selectId = null)
     {
         var users = await _authService.GetAllUsersAsync();
-        dgvUsers.DataSource = users.Select(u => new
-        {
+        _allRows = users.Select(u => new UserRow(
             u.UserId,
             u.Username,
             u.FullName,
-            Role = u.Role?.RoleName ?? "",
-            u.Phone,
-            u.Email,
+            u.RoleId,
+            RoleText(u.Role?.RoleName),
+            u.Phone ?? string.Empty,
+            u.Email ?? string.Empty,
             u.IsActive,
-            u.RoleId
-        }).ToList();
-        if (dgvUsers.Columns["RoleId"] != null) dgvUsers.Columns["RoleId"].Visible = false;
+            u.IsActive ? ActiveText : LockedText)).ToList();
+
+        ApplyFilter(selectId);
     }
 
-    private void DgvUsers_SelectionChanged(object? s, EventArgs e)
+    private void ApplyFilter(int? selectId = null)
     {
-        if (dgvUsers.CurrentRow == null) return;
-        _selectedId = Convert.ToInt32(dgvUsers.CurrentRow.Cells["UserId"].Value);
-        txtUsername.Text = dgvUsers.CurrentRow.Cells["Username"].Value?.ToString() ?? "";
-        txtFullName.Text = dgvUsers.CurrentRow.Cells["FullName"].Value?.ToString() ?? "";
-        txtPhone.Text = dgvUsers.CurrentRow.Cells["Phone"].Value?.ToString() ?? "";
-        txtEmail.Text = dgvUsers.CurrentRow.Cells["Email"].Value?.ToString() ?? "";
-        chkActive.Checked = Convert.ToBoolean(dgvUsers.CurrentRow.Cells["IsActive"].Value);
-        cboRole.SelectedValue = Convert.ToInt32(dgvUsers.CurrentRow.Cells["RoleId"].Value);
+        string keyword = searchBox.Keyword;
+        var rows = keyword.Length == 0
+            ? _allRows.ToList()
+            : _allRows.Where(r => r.FullName.Contains(keyword, StringComparison.CurrentCultureIgnoreCase)
+                                  || r.Username.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                                  || r.Phone.Contains(keyword)).ToList();
+
+        dgvUsers.Bind(rows, r => r.UserId, selectId);
+        listHeader.SubtitleLabel.Text =
+            $"{_allRows.Count} tài khoản  ·  {_allRows.Count(r => r.RoleText == AdminRoleText)} quản trị viên  ·  {_allRows.Count(r => !r.IsActive)} đã khóa";
+    }
+
+    // ------------------------------------------------------------------ Khung nhập liệu
+
+    private void StartNew()
+    {
+        dgvUsers.ClearSelectionAndCurrent();
+        txtUsername.Focus();
+    }
+
+    private void SyncEditorWithSelection()
+    {
+        ClearInputErrors();
+        if (dgvUsers.SelectedItem<UserRow>() is { } row)
+            LoadIntoEditor(row);
+        else
+            EnterNewMode();
+    }
+
+    private void EnterNewMode()
+    {
+        _editingId = null;
+        txtUsername.Clear();
+        txtUsername.ReadOnly = false;
+        txtFullName.Clear();
+        txtPhone.Clear();
+        txtEmail.Clear();
         txtPassword.Clear();
+        txtPassword.PlaceholderText = "Tối thiểu 6 ký tự";
+        lblPassword.Text = "MẬT KHẨU *";
+        chkActive.Checked = true;
+        SelectRole(RoleNames.Staff);
+        editor.SetMode("Thêm nhân viên", "Tạo tài khoản đăng nhập mới cho nhân viên.", "Tạo tài khoản", showDelete: false);
+        ApplySelfProtection();
     }
 
-    private async void BtnAdd_Click(object? s, EventArgs e)
+    private void LoadIntoEditor(UserRow row)
     {
-        try
-        {
-            var u = new User { Username = txtUsername.Text, FullName = txtFullName.Text, Phone = txtPhone.Text, Email = txtEmail.Text, RoleId = Convert.ToInt32(cboRole.SelectedValue), IsActive = chkActive.Checked };
-            await _authService.CreateUserAsync(u, txtPassword.Text);
-            MessageBox.Show("Tạo tài khoản thành công!");
-            await LoadUsersAsync();
-        }
-        catch (CafeAppException ex) { MessageBox.Show(ex.Message, "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        _editingId = row.UserId;
+        txtUsername.Text = row.Username;
+        txtUsername.ReadOnly = true;
+        txtFullName.Text = row.FullName;
+        txtPhone.Text = row.Phone;
+        txtEmail.Text = row.Email;
+        txtPassword.Clear();
+        txtPassword.PlaceholderText = "Để trống nếu không đổi mật khẩu";
+        lblPassword.Text = "ĐẶT LẠI MẬT KHẨU";
+        chkActive.Checked = row.IsActive;
+        cboRole.SelectedValue = row.RoleId;
+        editor.SetMode("Cập nhật nhân viên", $"Tài khoản \"{row.Username}\"  ·  Mã #{row.UserId}", "Lưu thay đổi", showDelete: true);
+        ApplySelfProtection();
     }
 
-    private async void BtnUpdate_Click(object? s, EventArgs e)
+    /// <summary>Không cho người dùng tự hạ quyền, tự khóa hoặc tự xóa tài khoản đang đăng nhập.</summary>
+    private void ApplySelfProtection()
     {
-        if (_selectedId <= 0) return;
-        try
-        {
-            var u = new User { UserId = _selectedId, Username = txtUsername.Text, FullName = txtFullName.Text, Phone = txtPhone.Text, Email = txtEmail.Text, RoleId = Convert.ToInt32(cboRole.SelectedValue), IsActive = chkActive.Checked };
-            await _authService.UpdateUserAsync(u, string.IsNullOrWhiteSpace(txtPassword.Text) ? null : txtPassword.Text);
-            MessageBox.Show("Cập nhật tài khoản thành công!");
-            await LoadUsersAsync();
-        }
-        catch (CafeAppException ex) { MessageBox.Show(ex.Message, "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        bool self = IsEditingSelf;
+        cboRole.Enabled = !self;
+        chkActive.Enabled = !self;
+        lblSelfNote.Visible = self;
+        if (self)
+            editor.DeleteButton.Visible = false;
     }
 
-    private async void BtnDelete_Click(object? s, EventArgs e)
+    private void SelectRole(string roleName)
     {
-        if (_selectedId <= 0) return;
-        if (MessageBox.Show("Xác nhận xóa tài khoản này?", "Xác nhận", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
-        try
+        if (cboRole.DataSource is List<ListItem> items &&
+            items.FirstOrDefault(i => i.Text.EndsWith($"({roleName})", StringComparison.OrdinalIgnoreCase)) is { } item)
+            cboRole.SelectedValue = item.Id;
+    }
+
+    private bool ValidateInputs(bool isNew)
+    {
+        ClearInputErrors();
+        return Require(txtUsername, !isNew || txtUsername.Text.Trim().Length >= 3, "Tên đăng nhập phải có ít nhất 3 ký tự.")
+            && Require(txtFullName, txtFullName.Text.Trim().Length > 0, "Vui lòng nhập họ tên nhân viên.")
+            && Require(txtFullName, System.Text.RegularExpressions.Regex.IsMatch(txtFullName.Text.Trim(), DomainRules.PersonNamePattern),
+                DomainRules.PersonNameMessage)
+            && Require(cboRole, cboRole.SelectedValue is int, "Vui lòng chọn vai trò.")
+            && Require(txtPhone, txtPhone.TextLength == 0 || System.Text.RegularExpressions.Regex.IsMatch(txtPhone.Text, DomainRules.PhonePattern),
+                DomainRules.PhoneMessage)
+            && Require(txtPassword, !isNew || txtPassword.TextLength >= User.MinPasswordLength,
+                $"Mật khẩu phải có ít nhất {User.MinPasswordLength} ký tự.")
+            && Require(txtPassword, isNew || txtPassword.TextLength == 0 || txtPassword.TextLength >= User.MinPasswordLength,
+                $"Mật khẩu mới phải có ít nhất {User.MinPasswordLength} ký tự (hoặc để trống nếu không đổi).");
+    }
+
+    private async Task SaveAsync()
+    {
+        bool isNew = _editingId == null;
+        if (!ValidateInputs(isNew))
+            return;
+
+        var user = new User
         {
-            await _authService.DeleteUserAsync(_selectedId);
+            UserId = _editingId ?? 0,
+            Username = txtUsername.Text,
+            FullName = txtFullName.Text,
+            Phone = txtPhone.Text,
+            Email = txtEmail.Text,
+            RoleId = cboRole.SelectedValue is int roleId ? roleId : 0,
+            IsActive = chkActive.Checked
+        };
+        string password = txtPassword.Text;
+        string name = user.FullName.Trim();
+
+        await RunAsync(async () =>
+        {
+            int id = user.UserId;
+            if (isNew)
+            {
+                id = (await _authService.CreateUserAsync(user, password)).UserId;
+            }
+            else
+            {
+                await _authService.UpdateUserAsync(user, password.Length > 0 ? password : null);
+                if (IsEditingSelf && AppSession.CurrentUser != null)
+                    AppSession.CurrentUser.FullName = name; // cập nhật tên hiển thị trên thanh bên
+            }
+            await LoadUsersAsync(id);
+        }, isNew ? $"Đã tạo tài khoản cho \"{name}\"." :
+            password.Length > 0 ? $"Đã lưu thay đổi và đặt lại mật khẩu cho \"{name}\"." : $"Đã lưu thay đổi cho \"{name}\".");
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_editingId is not int id || IsEditingSelf)
+            return;
+        string name = txtFullName.Text.Trim();
+        if (!Confirm($"Xóa tài khoản \"{txtUsername.Text}\" của {name}?\nThao tác này không thể hoàn tác.", "Xóa nhân viên"))
+            return;
+
+        await RunAsync(async () =>
+        {
+            await _authService.DeleteUserAsync(id);
             await LoadUsersAsync();
-        }
-        catch (CafeAppException ex) { MessageBox.Show(ex.Message, "Không thể xóa", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        }, $"Đã xóa tài khoản của \"{name}\".");
     }
 }

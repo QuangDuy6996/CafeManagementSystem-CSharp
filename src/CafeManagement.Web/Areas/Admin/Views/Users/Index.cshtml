@@ -1,0 +1,53 @@
+@model UserListViewModel
+@{
+    ViewData["Title"] = "Tài khoản";
+    int? me = User.GetUserId();
+}
+
+<div class="admin-head">
+    <div>
+        <h1>Tài khoản</h1>
+        <p>@(Model.ShowCustomers ? "Khách hàng đã đăng ký trên Website" : "Nhân viên và quản trị viên được đăng nhập trang quản trị / phần mềm")</p>
+    </div>
+    @if (!Model.ShowCustomers)
+    {
+        <a asp-action="Create" class="btn btn-coffee">+ Thêm nhân viên</a>
+    }
+</div>
+
+<ul class="nav nav-pills mb-3">
+    <li class="nav-item"><a class="nav-link @(Model.ShowCustomers ? "" : "active bg-coffee")" asp-action="Index">Nhân viên</a></li>
+    <li class="nav-item"><a class="nav-link @(Model.ShowCustomers ? "active bg-coffee" : "")" asp-action="Index" asp-route-customers="true">Khách hàng</a></li>
+</ul>
+
+<div class="panel">
+    @if (Model.Users.Count == 0)
+    {
+        <div class="panel-body text-center text-muted-2 py-5">Chưa có tài khoản nào.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-cafe mb-0 align-middle">
+                <thead><tr><th>Tài khoản</th><th>Họ và tên</th>@if (!Model.ShowCustomers) {<th>Vai trò</th>}<th>Điện thoại</th><th>Email</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                <tbody>
+                    @foreach (var u in Model.Users)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@u.Username @if (u.UserId == me) {<span class="small text-muted-2 fw-normal">(bạn)</span>}</td>
+                            <td>@u.FullName</td>
+                            @if (!Model.ShowCustomers)
+                            {
+                                <td><span class="status-badge @(u.Role?.RoleName == RoleNames.Admin ? "status-preparing" : "status-muted")">@(u.Role?.RoleName == RoleNames.Admin ? "Quản trị viên" : "Nhân viên")</span></td>
+                            }
+                            <td>@(u.Phone ?? "—")</td>
+                            <td class="small">@(u.Email ?? "—")</td>
+                            <td><span class="status-badge @(u.IsActive ? "status-available" : "status-cancelled")">@(u.IsActive ? "Hoạt động" : "Đã khóa")</span></td>
+                            <td class="text-end"><a asp-action="Edit" asp-route-id="@u.UserId" class="btn btn-coffee btn-sm-action">Sửa</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

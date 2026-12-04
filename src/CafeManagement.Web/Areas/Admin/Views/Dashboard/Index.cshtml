@@ -1,0 +1,105 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Tổng quan";
+    var s = Model.Summary;
+    decimal maxDay = Math.Max(1, Model.Last7Days.Max(d => d.Revenue));
+}
+
+<div class="admin-head">
+    <div>
+        <h1>Tổng quan</h1>
+        <p>@DateTime.Now.ToString("dddd, dd/MM/yyyy", Formatting.Vietnamese) · Xin chào, @User.DisplayName()</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-coffee">Làm mới</a>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi-card kpi-warning">
+        <div><div class="kpi-label">Đơn cần xử lý</div><div class="kpi-value">@s.PendingOrders</div><div class="kpi-caption">Chờ xác nhận và đang pha chế</div></div>
+        <div class="kpi-icon">⏱️</div>
+    </div>
+    <div class="kpi-card kpi-success">
+        <div><div class="kpi-label">Doanh thu hôm nay</div><div class="kpi-value">@s.TodayRevenue.ToVnd()</div><div class="kpi-caption">@s.TodayPaidOrders đơn đã thanh toán</div></div>
+        <div class="kpi-icon">💵</div>
+    </div>
+    <div class="kpi-card kpi-info">
+        <div><div class="kpi-label">Bàn trống</div><div class="kpi-value">@s.AvailableTables/@s.TotalTables</div><div class="kpi-caption">Sẵn sàng đón khách</div></div>
+        <div class="kpi-icon">🪑</div>
+    </div>
+    <div class="kpi-card kpi-caramel">
+        <div><div class="kpi-label">Tổng doanh thu</div><div class="kpi-value">@s.TotalPaidRevenue.ToVnd()</div><div class="kpi-caption">@s.TotalProducts món đang kinh doanh</div></div>
+        <div class="kpi-icon">🏦</div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="panel h-100">
+            <div class="panel-head">
+                <h2>Đơn hàng cần xử lý</h2>
+                <a asp-controller="Orders" asp-action="Index" class="link-coffee small fw-semibold">Xem tất cả →</a>
+            </div>
+            @if (Model.ActiveOrders.Count == 0)
+            {
+                <div class="panel-body text-center text-muted-2 py-5">Không có đơn nào đang chờ — mọi đơn hàng đã được xử lý. ✓</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-cafe mb-0 align-middle">
+                        <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Bàn / Loại</th><th class="text-end">Tổng tiền</th><th>Trạng thái</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var o in Model.ActiveOrders)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@o.OrderCode</td>
+                                    <td>@o.CustomerName<div class="small text-muted-2">@o.OrderDate.ToVnDateTime()</div></td>
+                                    <td>@(o.Table?.TableName ?? o.OrderType)</td>
+                                    <td class="text-end fw-semibold">@o.TotalAmount.ToVnd()</td>
+                                    <td><span class="status-badge @ProductVisuals.StatusClass(o.Status)">@o.Status</span></td>
+                                    <td class="text-end"><a asp-controller="Orders" asp-action="Details" asp-route-id="@o.OrderId" class="btn btn-coffee btn-sm-action">Xử lý</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-xl-4 d-flex flex-column gap-4">
+        <div class="panel">
+            <div class="panel-head"><h2>Doanh thu 7 ngày</h2><span class="small text-muted-2">@Model.Last7Days.Sum(d => d.Revenue).ToVnd()</span></div>
+            <div class="panel-body pt-0">
+                <div class="bar-chart" style="height:160px">
+                    @foreach (var d in Model.Last7Days)
+                    {
+                        <div class="bar-col" title="@d.Date.ToString("dd/MM/yyyy"): @d.Revenue.ToVnd() (@d.OrderCount đơn)">
+                            <div class="bar" style="height:@((int)(d.Revenue / maxDay * 100))%"></div>
+                            <div class="bar-label">@d.Date.ToString("dd/MM")</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-head"><h2>Món bán chạy</h2><span class="small text-muted-2">30 ngày qua</span></div>
+            @if (Model.BestSellers.Count == 0)
+            {
+                <div class="panel-body text-muted-2">Chưa có món nào được bán.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @for (int i = 0; i < Model.BestSellers.Count; i++)
+                    {
+                        var b = Model.BestSellers[i];
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-4">
+                            <span><span class="text-muted-2 me-2">#@(i + 1)</span>@b.ProductName</span>
+                            <span class="fw-semibold">@b.TotalQuantity phần</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>

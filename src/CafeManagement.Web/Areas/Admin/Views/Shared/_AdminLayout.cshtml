@@ -1,0 +1,88 @@
+@{
+    string controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    bool isAdmin = User.IsInRole(RoleNames.Admin);
+    string Active(string name) => string.Equals(controller, name, StringComparison.OrdinalIgnoreCase) ? "active" : string.Empty;
+    string initial = User.DisplayName().Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?[..1].ToUpper() ?? "?";
+    var notices = new[] { ("Success", "success"), ("Warning", "warning"), ("Error", "danger") };
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>@ViewData["Title"] · Quản trị SGU Coffee</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%E2%98%95%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="admin-body">
+    <div class="admin-shell">
+        <aside class="admin-sidebar" aria-label="Menu quản trị">
+            <a class="admin-brand" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                <span class="logo" aria-hidden="true">☕</span>
+                <span><strong>SGU Coffee</strong><small>Trang quản trị</small></span>
+            </a>
+            <div class="admin-user">
+                <span class="avatar" aria-hidden="true">@initial</span>
+                <div>
+                    <div class="name">@User.DisplayName()</div>
+                    <div class="role">@(isAdmin ? "Quản trị viên" : "Nhân viên") · @User.Identity?.Name</div>
+                </div>
+            </div>
+            <div class="admin-nav-label">CHỨC NĂNG</div>
+            <nav class="admin-nav">
+                <a class="@Active("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><span class="ico">🏠</span>Tổng quan</a>
+                <a class="@Active("Orders")" asp-area="Admin" asp-controller="Orders" asp-action="Index"><span class="ico">🧾</span>Đơn hàng</a>
+                <a class="@Active("Tables")" asp-area="Admin" asp-controller="Tables" asp-action="Index"><span class="ico">🪑</span>Sơ đồ bàn</a>
+                <a class="@Active("Products")" asp-area="Admin" asp-controller="Products" asp-action="Index"><span class="ico">☕</span>Sản phẩm</a>
+                @if (isAdmin)
+                {
+                    <a class="@Active("Categories")" asp-area="Admin" asp-controller="Categories" asp-action="Index"><span class="ico">🏷️</span>Danh mục</a>
+                    <a class="@Active("Users")" asp-area="Admin" asp-controller="Users" asp-action="Index"><span class="ico">👥</span>Tài khoản</a>
+                    <a class="@Active("Reports")" asp-area="Admin" asp-controller="Reports" asp-action="Index"><span class="ico">📊</span>Báo cáo doanh thu</a>
+                }
+            </nav>
+            <div class="admin-sidebar-footer">
+                <a asp-area="" asp-controller="Home" asp-action="Index" target="_blank"><span class="ico">🌐</span>Xem trang web</a>
+                <a asp-area="" asp-controller="Account" asp-action="Profile"><span class="ico">⚙️</span>Tài khoản của tôi</a>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit"><span class="ico">⏻</span>Đăng xuất</button>
+                </form>
+            </div>
+        </aside>
+
+        <main class="admin-main" id="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toast-container">
+        @foreach (var (key, type) in notices)
+        {
+            if (TempData[key] is string message)
+            {
+                <div class="toast toast-@type" role="status" aria-live="polite" aria-atomic="true" data-autoshow>
+                    <div class="d-flex">
+                        <div class="toast-body">@message</div>
+                        <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Đóng"></button>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        // Hỏi xác nhận trước các thao tác quan trọng (xóa, hủy đơn...).
+        document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener('submit', e => {
+            if (!confirm(f.getAttribute('data-confirm'))) e.preventDefault();
+        }));
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

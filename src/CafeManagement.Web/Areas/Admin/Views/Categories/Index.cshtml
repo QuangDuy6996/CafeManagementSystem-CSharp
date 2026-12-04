@@ -1,0 +1,32 @@
+@model List<CategoryRowViewModel>
+@{
+    ViewData["Title"] = "Danh mục";
+}
+
+<div class="admin-head">
+    <div>
+        <h1>Danh mục thực đơn</h1>
+        <p>@Model.Count danh mục · @Model.Count(r => r.Category.IsActive) đang hiển thị trên Web</p>
+    </div>
+    <a asp-action="Create" class="btn btn-coffee">+ Thêm danh mục</a>
+</div>
+
+<div class="panel">
+    <div class="table-responsive">
+        <table class="table table-cafe mb-0 align-middle">
+            <thead><tr><th>Tên danh mục</th><th>Mô tả</th><th class="text-end">Số món</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@r.Category.CategoryName</td>
+                        <td class="text-muted-2 small">@r.Category.Description</td>
+                        <td class="text-end">@r.ProductCount</td>
+                        <td><span class="status-badge @(r.Category.IsActive ? "status-available" : "status-muted")">@(r.Category.IsActive ? "Đang hiển thị" : "Đang ẩn")</span></td>
+                        <td class="text-end"><a asp-action="Edit" asp-route-id="@r.Category.CategoryId" class="btn btn-coffee btn-sm-action">Sửa</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

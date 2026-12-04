@@ -5,6 +5,12 @@
 -- Chuẩn hóa: Đạt chuẩn 3NF (7 bảng nghiệp vụ dùng chung cho Web & Desktop)
 -- ============================================================================
 
+-- Bắt buộc cho cột tính toán PERSISTED (OrderDetails.LineTotal) khi chạy script bằng sqlcmd
+-- hoặc công cụ khác SSMS (SSMS bật sẵn các tùy chọn này).
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+
 USE master;
 GO
 
@@ -119,7 +125,8 @@ GO
 
 -- ============================================================================
 -- DỮ LIỆU MẪU (SAMPLE DATA)
--- Mật khẩu mẫu (đã băm SHA-256 + salt 'CafeSGU2026'):
+-- Mật khẩu mẫu (băm SHA-256 + salt 'CafeSGU2026'; ứng dụng tự nâng cấp lên PBKDF2
+-- ở lần đăng nhập thành công đầu tiên):
 --   admin      / Admin@123
 --   nhanvien01 / Staff@123
 --   nhanvien02 / Staff@123
@@ -167,7 +174,7 @@ INSERT INTO CafeTables (TableName, Area, Capacity, Status) VALUES
 (N'Bàn 02', N'Tầng 1', 2, N'Đang phục vụ'),
 (N'Bàn 03', N'Tầng 1', 4, N'Trống'),
 (N'Bàn 04', N'Tầng 1', 4, N'Trống'),
-(N'Bàn 05', N'Tầng 2', 4, N'Đang phục vụ'),
+(N'Bàn 05', N'Tầng 2', 4, N'Trống'),
 (N'Bàn 06', N'Tầng 2', 6, N'Trống'),
 (N'Bàn 07', N'Tầng 2', 6, N'Đã đặt'),
 (N'Bàn 08', N'Tầng 2', 8, N'Trống'),

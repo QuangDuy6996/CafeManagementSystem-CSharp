@@ -1,68 +1,94 @@
 @model CheckoutViewModel
-@{ ViewData["Title"] = "Giỏ hàng & Đặt hàng"; }
+@{
+    ViewData["Title"] = "Giỏ hàng";
+    int max = OrderDetail.MaxQuantityPerItem;
+}
 
-<h3 class="fw-bold mb-3">Giỏ hàng của bạn</h3>
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Giỏ hàng</span>
+        <h1 class="page-title">Giỏ hàng của bạn</h1>
+        @if (Model.Items.Any())
+        {
+            <p class="page-subtitle">@Model.TotalQuantity phần · @Model.Items.Count món</p>
+        }
+    </div>
+</div>
+
 @if (!Model.Items.Any())
 {
-    <div class="alert alert-warning">Giỏ hàng đang trống. <a asp-controller="Menu" asp-action="Index">Chọn món ngay</a>.</div>
+    <div class="empty-state">
+        <div class="empty-icon" aria-hidden="true">🛒</div>
+        <h2 class="empty-title">Giỏ hàng đang trống</h2>
+        <p class="empty-text">Hãy chọn vài món ngon từ thực đơn — đơn của bạn sẽ được chuyển ngay tới quầy pha chế.</p>
+        <a asp-controller="Menu" asp-action="Index" class="btn btn-coffee btn-lg">Chọn món ngay</a>
+    </div>
 }
 else
 {
-    <div class="row g-4">
+    <div class="row g-4 align-items-start">
         <div class="col-lg-7">
-            <table class="table table-bordered bg-white shadow-sm">
-                <thead class="table-light">
-                    <tr>
-                        <th>Sản phẩm</th>
-                        <th class="text-end">Đơn giá</th>
-                        <th class="text-center">SL</th>
-                        <th class="text-end">Thành tiền</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
+            <div class="card-soft p-0">
+                <ul class="cart-list">
                     @foreach (var item in Model.Items)
                     {
-                        <tr>
-                            <td>@item.ProductName</td>
-                            <td class="text-end">@item.UnitPrice.ToString("N0") đ</td>
-                            <td class="text-center">@item.Quantity</td>
-                            <td class="text-end fw-semibold">@item.LineTotal.ToString("N0") đ</td>
-                            <td class="text-center">
-                                <form asp-action="Remove" method="post">
-                                    <input type="hidden" name="productId" value="@item.ProductId" />
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
-                                </form>
-                            </td>
-                        </tr>
+                        <li class="cart-item">
+                            <a class="cart-thumb @ProductVisuals.ThemeClass(item.CategoryId)" asp-controller="Menu" asp-action="Details" asp-route-id="@item.ProductId" tabindex="-1" aria-hidden="true">
+                                @ProductVisuals.Emoji(item.CategoryName)
+                            </a>
+                            <div class="cart-info">
+                                <a class="cart-name" asp-controller="Menu" asp-action="Details" asp-route-id="@item.ProductId">@item.ProductName</a>
+                                <span class="cart-unit">@item.UnitPrice.ToVnd() / phần</span>
+                            </div>
+                            <form asp-action="Update" method="post" class="qty-control qty-sm" aria-label="Số lượng @item.ProductName">
+                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                <button type="submit" name="quantity" value="@(item.Quantity - 1)" aria-label="Giảm">−</button>
+                                <span class="qty-value">@item.Quantity</span>
+                                <button type="submit" name="quantity" value="@(item.Quantity + 1)" aria-label="Tăng" disabled="@(item.Quantity >= max)">+</button>
+                            </form>
+                            <span class="cart-line-total">@item.LineTotal.ToVnd()</span>
+                            <form asp-action="Remove" method="post">
+                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                <button type="submit" class="btn-icon" aria-label="Xóa @item.ProductName khỏi giỏ" title="Xóa món">✕</button>
+                            </form>
+                        </li>
                     }
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <th colspan="3" class="text-end">Tổng cộng:</th>
-                        <th class="text-end text-danger fs-5">@Model.TotalAmount.ToString("N0") đ</th>
-                        <th></th>
-                    </tr>
-                </tfoot>
-            </table>
+                </ul>
+            </div>
+            <a asp-controller="Menu" asp-action="Index" class="link-coffee d-inline-block mt-3">← Tiếp tục chọn món</a>
         </div>
+
         <div class="col-lg-5">
-            <div class="card shadow-sm p-3">
-                <h5 class="fw-bold mb-3">Thông tin đặt hàng</h5>
-                <form asp-action="Checkout" method="post">
+            <div class="card-soft checkout-card">
+                <h2 class="h5 fw-bold mb-3">Thông tin đặt hàng</h2>
+                <form asp-action="Checkout" method="post" data-submit-once>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
                     <div class="mb-3">
-                        <label class="form-label">Họ tên khách hàng *</label>
-                        <input asp-for="CustomerName" class="form-control" required />
+                        <label asp-for="CustomerName" class="form-label">Họ và tên <span class="text-danger">*</span></label>
+                        <input asp-for="CustomerName" class="form-control" required minlength="2" maxlength="100" autocomplete="name" data-name-only placeholder="VD: Nguyễn Văn An" />
+                        <span asp-validation-for="CustomerName" class="field-error"></span>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Số điện thoại</label>
-                        <input asp-for="CustomerPhone" class="form-control" />
+                        <label asp-for="CustomerPhone" class="form-label">Số điện thoại <span class="text-danger">*</span></label>
+                        <input asp-for="CustomerPhone" type="tel" class="form-control" required minlength="10" maxlength="10" pattern="0[0-9]{9}" title="Gồm đúng 10 chữ số, bắt đầu bằng số 0" autocomplete="tel" inputmode="numeric" data-digits-only placeholder="VD: 0912345678" />
+                        <span asp-validation-for="CustomerPhone" class="field-error"></span>
+                        <div class="form-text">Gồm đúng 10 chữ số, bắt đầu bằng số 0 — để quán liên hệ khi đơn sẵn sàng.</div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Ghi chú (ít đường, ít đá, giờ nhận...)</label>
-                        <textarea asp-for="Note" class="form-control" rows="2"></textarea>
+                        <label asp-for="Note" class="form-label">Ghi chú</label>
+                        <textarea asp-for="Note" class="form-control" rows="2" maxlength="500" placeholder="Ít đường, ít đá, giờ đến lấy..."></textarea>
+                        <span asp-validation-for="Note" class="field-error"></span>
                     </div>
-                    <button type="submit" class="btn btn-coffee w-100 fw-semibold">Xác nhận Đặt hàng</button>
+
+                    <dl class="summary-lines">
+                        <div><dt>Tạm tính (@Model.TotalQuantity phần)</dt><dd>@Model.TotalAmount.ToVnd()</dd></div>
+                        <div><dt>Phí phục vụ</dt><dd>Miễn phí</dd></div>
+                        <div class="summary-total"><dt>Tổng thanh toán</dt><dd>@Model.TotalAmount.ToVnd()</dd></div>
+                    </dl>
+
+                    <button type="submit" class="btn btn-coffee btn-lg w-100">Đặt hàng</button>
+                    <p class="small text-muted text-center mt-2 mb-0">Thanh toán khi nhận món tại quầy.</p>
                 </form>
             </div>
         </div>

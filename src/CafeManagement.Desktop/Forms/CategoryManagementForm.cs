@@ -1,68 +1,174 @@
+using System.ComponentModel;
 using CafeManagement.Business.Interfaces;
 using CafeManagement.Core.Entities;
-using CafeManagement.Core.Exceptions;
+using CafeManagement.Desktop.UI;
 
 namespace CafeManagement.Desktop.Forms;
 
-public partial class CategoryManagementForm : Form
+[DesignerCategory("Code")]
+public partial class CategoryManagementForm : BaseForm
 {
-    private readonly ICategoryService _categoryService;
-    private int _selectedId;
+    private sealed record CategoryRow(int CategoryId, string CategoryName, string Description, int ProductCount,
+        string StatusText, bool IsActive);
 
-    public CategoryManagementForm(ICategoryService categoryService)
+    private const string ActiveText = "Đang hiển thị";
+    private const string HiddenText = "Đang ẩn";
+
+    private readonly ICategoryService _categoryService;
+    private readonly IProductService _productService;
+    private List<CategoryRow> _allRows = new();
+    private int? _editingId;
+
+    public CategoryManagementForm(ICategoryService categoryService, IProductService productService)
     {
         _categoryService = categoryService;
+        _productService = productService;
         InitializeComponent();
-        Load += async (_, _) => await LoadDataAsync();
+        BusyTargets = new Control[] { editor.Buttons, btnAdd, btnRefresh };
+        WireEvents();
+        EnterNewMode();
     }
 
-    private async Task LoadDataAsync()
+    private void WireEvents()
     {
-        dgvCategories.DataSource = await _categoryService.GetAllAsync();
-        if (dgvCategories.Columns["Products"] != null) dgvCategories.Columns["Products"].Visible = false;
+        Load += async (_, _) => await RunAsync(() => LoadCategoriesAsync());
+        btnRefresh.Click += async (_, _) => await RunAsync(() => LoadCategoriesAsync(), "Đã làm mới danh sách danh mục.");
+        searchBox.SearchChanged += (_, _) => ApplyFilter();
+        btnAdd.Click += (_, _) => StartNew();
+
+        dgvCategories.SelectedItemChanged += (_, _) => SyncEditorWithSelection();
+        editor.SaveButton.Click += async (_, _) => await SaveAsync();
+        editor.CancelButton.Click += (_, _) => SyncEditorWithSelection();
+        editor.DeleteButton.Click += async (_, _) => await DeleteAsync();
     }
 
-    private void DgvCategories_SelectionChanged(object? s, EventArgs e)
+    protected override bool HandleShortcut(Keys keyData)
     {
-        if (dgvCategories.CurrentRow?.DataBoundItem is not Category c) return;
-        _selectedId = c.CategoryId;
-        txtName.Text = c.CategoryName;
-        txtDesc.Text = c.Description ?? "";
-        chkActive.Checked = c.IsActive;
-    }
-
-    private async void BtnAdd_Click(object? s, EventArgs e)
-    {
-        try
+        switch (keyData)
         {
-            await _categoryService.CreateAsync(new Category { CategoryName = txtName.Text, Description = txtDesc.Text, IsActive = chkActive.Checked });
-            MessageBox.Show("Đã thêm danh mục!", "Thông báo");
-            await LoadDataAsync();
+            case Keys.F5:
+                btnRefresh.PerformClick();
+                return true;
+            case Keys.Control | Keys.F:
+                searchBox.FocusInput();
+                return true;
+            case Keys.Control | Keys.N:
+                StartNew();
+                return true;
+            case Keys.Control | Keys.S:
+                editor.SaveButton.PerformClick();
+                return true;
+            default:
+                return false;
         }
-        catch (CafeAppException ex) { MessageBox.Show(ex.Message, "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
     }
 
-    private async void BtnUpdate_Click(object? s, EventArgs e)
+    // ------------------------------------------------------------------ Dữ liệu
+
+    private async Task LoadCategoriesAsync(int? selectId = null)
     {
-        if (_selectedId <= 0) return;
-        try
-        {
-            await _categoryService.UpdateAsync(new Category { CategoryId = _selectedId, CategoryName = txtName.Text, Description = txtDesc.Text, IsActive = chkActive.Checked });
-            MessageBox.Show("Đã cập nhật danh mục!", "Thông báo");
-            await LoadDataAsync();
-        }
-        catch (CafeAppException ex) { MessageBox.Show(ex.Message, "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        var categories = await _categoryService.GetAllAsync();
+        var productCounts = (await _productService.GetAllAsync())
+            .GroupBy(p => p.CategoryId)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        _allRows = categories.Select(c => new CategoryRow(
+            c.CategoryId,
+            c.CategoryName,
+            c.Description ?? string.Empty,
+            productCounts.GetValueOrDefault(c.CategoryId),
+            c.IsActive ? ActiveText : HiddenText,
+            c.IsActive)).ToList();
+
+        ApplyFilter(selectId);
     }
 
-    private async void BtnDelete_Click(object? s, EventArgs e)
+    /// <summary>Lọc ngay trên danh sách đã tải (danh mục ít nên không cần truy vấn lại CSDL).</summary>
+    private void ApplyFilter(int? selectId = null)
     {
-        if (_selectedId <= 0) return;
-        if (MessageBox.Show("Xác nhận xóa danh mục này?", "Xác nhận", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
-        try
+        string keyword = searchBox.Keyword;
+        var rows = keyword.Length == 0
+            ? _allRows
+            : _allRows.Where(r => r.CategoryName.Contains(keyword, StringComparison.CurrentCultureIgnoreCase)).ToList();
+
+        dgvCategories.Bind(rows.ToList(), r => r.CategoryId, selectId);
+        listHeader.SubtitleLabel.Text = $"{_allRows.Count} danh mục  ·  {_allRows.Count(r => r.IsActive)} đang hiển thị trên Web";
+    }
+
+    // ------------------------------------------------------------------ Khung nhập liệu
+
+    private void StartNew()
+    {
+        dgvCategories.ClearSelectionAndCurrent();
+        txtName.Focus();
+    }
+
+    private void SyncEditorWithSelection()
+    {
+        ClearInputErrors();
+        if (dgvCategories.SelectedItem<CategoryRow>() is { } row)
+            LoadIntoEditor(row);
+        else
+            EnterNewMode();
+    }
+
+    private void EnterNewMode()
+    {
+        _editingId = null;
+        txtName.Clear();
+        txtDescription.Clear();
+        chkActive.Checked = true;
+        editor.SetMode("Thêm danh mục", "Điền tên danh mục rồi bấm \"Thêm danh mục\".", "Thêm danh mục", showDelete: false);
+    }
+
+    private void LoadIntoEditor(CategoryRow row)
+    {
+        _editingId = row.CategoryId;
+        txtName.Text = row.CategoryName;
+        txtDescription.Text = row.Description;
+        chkActive.Checked = row.IsActive;
+        editor.SetMode("Cập nhật danh mục", $"Mã danh mục #{row.CategoryId}  ·  {row.ProductCount} món", "Lưu thay đổi", showDelete: true);
+    }
+
+    private async Task SaveAsync()
+    {
+        ClearInputErrors();
+        if (!Require(txtName, txtName.Text.Trim().Length > 0, "Vui lòng nhập tên danh mục."))
+            return;
+
+        var category = new Category
         {
-            await _categoryService.DeleteAsync(_selectedId);
-            await LoadDataAsync();
-        }
-        catch (CafeAppException ex) { MessageBox.Show(ex.Message, "Không thể xóa", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            CategoryId = _editingId ?? 0,
+            CategoryName = txtName.Text,
+            Description = txtDescription.Text,
+            IsActive = chkActive.Checked
+        };
+        bool isNew = _editingId == null;
+        string name = category.CategoryName.Trim();
+
+        await RunAsync(async () =>
+        {
+            int id = category.CategoryId;
+            if (isNew)
+                id = (await _categoryService.CreateAsync(category)).CategoryId;
+            else
+                await _categoryService.UpdateAsync(category);
+            await LoadCategoriesAsync(id);
+        }, isNew ? $"Đã thêm danh mục \"{name}\"." : $"Đã lưu thay đổi cho danh mục \"{name}\".");
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_editingId is not int id)
+            return;
+        string name = txtName.Text.Trim();
+        if (!Confirm($"Xóa danh mục \"{name}\"?\nThao tác này không thể hoàn tác.", "Xóa danh mục"))
+            return;
+
+        await RunAsync(async () =>
+        {
+            await _categoryService.DeleteAsync(id);
+            await LoadCategoriesAsync();
+        }, $"Đã xóa danh mục \"{name}\".");
     }
 }

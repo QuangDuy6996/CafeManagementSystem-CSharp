@@ -1,0 +1,72 @@
+@model Order
+@{
+    ViewData["Title"] = "Đơn " + Model.OrderCode;
+    var actions = new (string Status, string Text, string Css, string? Confirm)[]
+    {
+        (OrderStatuses.Preparing, "Bắt đầu pha chế", "btn-outline-coffee", null),
+        (OrderStatuses.Paid, "Xác nhận thanh toán", "btn-coffee", $"Xác nhận khách đã thanh toán {Model.TotalAmount.ToVnd()}?"),
+        (OrderStatuses.Cancelled, "Hủy đơn", "btn-danger-soft", "Hủy đơn này? Đơn đã hủy không thể khôi phục.")
+    };
+}
+
+<div class="admin-head">
+    <div>
+        <a asp-action="Index" class="link-coffee small">← Danh sách đơn hàng</a>
+        <h1 class="mt-1">Đơn @Model.OrderCode <span class="status-badge @ProductVisuals.StatusClass(Model.Status) align-middle ms-2">@Model.Status</span></h1>
+        <p>@Model.OrderType · Đặt lúc @Model.OrderDate.ToVnDateTime()</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @foreach (var a in actions.Where(a => OrderStatuses.CanTransition(Model.Status, a.Status)))
+        {
+            <form asp-action="UpdateStatus" method="post" data-confirm="@a.Confirm">
+                <input type="hidden" name="id" value="@Model.OrderId" />
+                <input type="hidden" name="status" value="@a.Status" />
+                <button type="submit" class="btn @a.Css">@a.Text</button>
+            </form>
+        }
+    </div>
+</div>
+
+@if (OrderStatuses.IsFinal(Model.Status))
+{
+    <div class="alert alert-light border mb-4">Đơn đã hoàn tất (<strong>@Model.Status</strong>) nên không thể thay đổi trạng thái nữa.</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="panel">
+            <div class="panel-head"><h2>Món đã gọi</h2><span class="small text-muted-2">@Model.OrderDetails.Sum(d => d.Quantity) món</span></div>
+            <div class="table-responsive">
+                <table class="table table-cafe mb-0 align-middle">
+                    <thead><tr><th>Món</th><th class="text-end">SL</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in Model.OrderDetails)
+                        {
+                            <tr>
+                                <td>@(d.Product?.ProductName ?? $"Sản phẩm #{d.ProductId}")</td>
+                                <td class="text-end">@d.Quantity</td>
+                                <td class="text-end">@d.UnitPrice.ToVnd()</td>
+                                <td class="text-end fw-semibold">@((d.Quantity * d.UnitPrice).ToVnd())</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr><td colspan="3" class="text-end fw-bold">Tổng cộng</td><td class="text-end fw-bold fs-5 text-coffee">@Model.TotalAmount.ToVnd()</td></tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="panel">
+            <div class="panel-head"><h2>Thông tin đơn</h2></div>
+            <dl class="panel-body row mb-0 small">
+                <dt class="col-5 text-muted-2 fw-normal">Khách hàng</dt><dd class="col-7 fw-semibold">@Model.CustomerName</dd>
+                <dt class="col-5 text-muted-2 fw-normal">Số điện thoại</dt><dd class="col-7 fw-semibold">@(Model.CustomerPhone ?? "—")</dd>
+                <dt class="col-5 text-muted-2 fw-normal">Bàn</dt><dd class="col-7 fw-semibold">@(Model.Table?.TableName ?? "Không dùng bàn")</dd>
+                <dt class="col-5 text-muted-2 fw-normal">Nhân viên xử lý</dt><dd class="col-7 fw-semibold">@(Model.User?.FullName ?? "Chưa có")</dd>
+                <dt class="col-5 text-muted-2 fw-normal">Ghi chú</dt><dd class="col-7 fw-semibold mb-0">@(string.IsNullOrWhiteSpace(Model.Note) ? "—" : Model.Note)</dd>
+            </dl>
+        </div>
+    </div>
+</div>

@@ -1,26 +1,66 @@
-@model Order?
-@{ ViewData["Title"] = "Tra cứu đơn hàng"; }
+@model TrackOrderViewModel
+@{
+    ViewData["Title"] = "Tra cứu đơn hàng";
+    var order = Model.Order;
+    bool inProgress = order != null && OrderStatuses.IsActive(order.Status);
+}
 
-<h3 class="fw-bold mb-3">Tra cứu trạng thái đơn hàng</h3>
-<form method="get" class="row g-2 mb-4" style="max-width: 560px;">
-    <div class="col-8">
-        <input type="text" name="code" value="@ViewBag.SearchCode" class="form-control" placeholder="Nhập mã đơn hàng (VD: ORD20261202005)" required />
+<div class="narrow-page">
+    <div class="text-center mb-4">
+        <span class="eyebrow">Theo dõi đơn</span>
+        <h1 class="page-title">Tra cứu trạng thái đơn hàng</h1>
+        <p class="page-subtitle">Nhập mã đơn bạn nhận được sau khi đặt hàng (VD: ORD20261202005).</p>
     </div>
-    <div class="col-4 d-grid">
+
+    <form method="get" class="search-box search-box-lg mb-4" role="search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
+        <input type="search" name="code" value="@Model.Code" maxlength="30" required autocomplete="off" spellcheck="false"
+               placeholder="Nhập mã đơn hàng" aria-label="Mã đơn hàng" class="text-uppercase" />
         <button type="submit" class="btn btn-coffee">Tra cứu</button>
-    </div>
-</form>
+    </form>
 
-@if (ViewBag.Message != null)
-{
-    <div class="alert alert-warning">@ViewBag.Message</div>
-}
-else if (Model != null)
-{
-    <div class="card shadow-sm p-4">
-        <h5>Mã đơn: <span class="text-primary">@Model.OrderCode</span></h5>
-        <p>Khách hàng: <strong>@Model.CustomerName</strong> | Ngày đặt: @Model.OrderDate.ToString("dd/MM/yyyy HH:mm")</p>
-        <p>Trạng thái: <span class="badge bg-info text-dark fs-6">@Model.Status</span></p>
-        <p class="fw-bold text-danger">Tổng tiền: @Model.TotalAmount.ToString("N0") đ</p>
-    </div>
-}
+    @if (Model.Searched && order == null)
+    {
+        <div class="empty-state compact">
+            <div class="empty-icon" aria-hidden="true">🧐</div>
+            <h2 class="empty-title">Không tìm thấy đơn hàng</h2>
+            <p class="empty-text">Không có đơn nào với mã <strong>@Model.Code</strong>. Vui lòng kiểm tra lại mã (không phân biệt chữ hoa/thường).</p>
+        </div>
+    }
+    else if (order != null)
+    {
+        <div class="card-soft p-4" data-auto-refresh="@(inProgress ? "20" : null)">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+                <div>
+                    <div class="text-muted small">Mã đơn hàng</div>
+                    <div class="order-code">@order.OrderCode</div>
+                </div>
+                <span class="status-badge @ProductVisuals.StatusClass(order.Status)">@order.Status</span>
+            </div>
+
+            <partial name="_OrderStatusSteps" model="order.Status" />
+
+            <dl class="info-grid mt-4">
+                <div><dt>Khách hàng</dt><dd>@ProductVisuals.MaskName(order.CustomerName)</dd></div>
+                <div><dt>Hình thức</dt><dd>@order.OrderType@(order.Table != null ? $" · {order.Table.TableName}" : "")</dd></div>
+                <div><dt>Thời gian đặt</dt><dd>@order.OrderDate.ToVnDateTime()</dd></div>
+                <div><dt>Tổng tiền</dt><dd class="text-coffee fw-bold">@order.TotalAmount.ToVnd()</dd></div>
+            </dl>
+
+            <ul class="order-lines mt-3">
+                @foreach (var d in order.OrderDetails)
+                {
+                    <li>
+                        <span><span class="text-muted">@d.Quantity ×</span> @(d.Product?.ProductName ?? $"Món #{d.ProductId}")</span>
+                        <span>@((d.Quantity * d.UnitPrice).ToVnd())</span>
+                    </li>
+                }
+            </ul>
+
+            @if (inProgress)
+            {
+                <p class="refresh-note" role="status"><span class="pulse-dot" aria-hidden="true"></span> Trang tự động cập nhật mỗi 20 giây.</p>
+            }
+        </div>
+    }
+</div>

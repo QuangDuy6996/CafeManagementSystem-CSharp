@@ -1,0 +1,112 @@
+@model ReportViewModel
+@{
+    ViewData["Title"] = "Báo cáo doanh thu";
+    decimal max = Math.Max(1, Model.Days.Count == 0 ? 0 : Model.Days.Max(d => d.Revenue));
+    var best = Model.Days.Where(d => d.Revenue > 0).OrderByDescending(d => d.Revenue).FirstOrDefault();
+    var today = DateTime.Today;
+    var presets = new (string Text, DateTime From, DateTime To)[]
+    {
+        ("7 ngày qua", today.AddDays(-6), today),
+        ("30 ngày qua", today.AddDays(-29), today),
+        ("Tháng này", new DateTime(today.Year, today.Month, 1), today),
+        ("Tháng trước", new DateTime(today.Year, today.Month, 1).AddMonths(-1), new DateTime(today.Year, today.Month, 1).AddDays(-1))
+    };
+    int labelStep = Math.Max(1, (int)Math.Ceiling(Model.Days.Count / 15.0));
+}
+
+<div class="admin-head">
+    <div>
+        <h1>Báo cáo doanh thu</h1>
+        <p>Từ @Model.From.ToString("dd/MM/yyyy") đến @Model.To.ToString("dd/MM/yyyy") · chỉ tính đơn đã thanh toán</p>
+    </div>
+    <a asp-action="Export" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" class="btn btn-outline-coffee">⬇ Xuất Excel (CSV)</a>
+</div>
+
+<form method="get" class="filter-bar">
+    <label class="small text-muted-2" for="from">Từ</label>
+    <input type="date" id="from" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control" style="min-width:auto" />
+    <label class="small text-muted-2" for="to">Đến</label>
+    <input type="date" id="to" name="to" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control" style="min-width:auto" />
+    <button type="submit" class="btn btn-coffee">Xem báo cáo</button>
+    @foreach (var p in presets)
+    {
+        <a asp-action="Index" asp-route-from="@p.From.ToString("yyyy-MM-dd")" asp-route-to="@p.To.ToString("yyyy-MM-dd")" class="chip">@p.Text</a>
+    }
+</form>
+
+@if (Model.Error != null)
+{
+    <div class="alert alert-warning">@Model.Error</div>
+}
+else
+{
+    <div class="kpi-grid">
+        <div class="kpi-card kpi-success"><div><div class="kpi-label">Tổng doanh thu</div><div class="kpi-value">@Model.TotalRevenue.ToVnd()</div></div><div class="kpi-icon">💵</div></div>
+        <div class="kpi-card kpi-info"><div><div class="kpi-label">Đơn đã thanh toán</div><div class="kpi-value">@Model.TotalOrders</div></div><div class="kpi-icon">🧾</div></div>
+        <div class="kpi-card kpi-caramel"><div><div class="kpi-label">Giá trị TB / đơn</div><div class="kpi-value">@Model.AverageOrder.ToVnd()</div></div><div class="kpi-icon">📈</div></div>
+        <div class="kpi-card kpi-warning"><div><div class="kpi-label">Ngày cao nhất</div><div class="kpi-value">@(best == null ? "—" : best.Date.ToString("dd/MM"))</div><div class="kpi-caption">@(best?.Revenue.ToVnd())</div></div><div class="kpi-icon">🏆</div></div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-xl-8">
+            <div class="panel">
+                <div class="panel-head"><h2>Doanh thu theo ngày</h2></div>
+                <div class="panel-body">
+                    @if (Model.TotalRevenue == 0)
+                    {
+                        <div class="text-center text-muted-2 py-5">Không có doanh thu trong khoảng thời gian này.</div>
+                    }
+                    else
+                    {
+                        <div class="bar-chart">
+                            @for (int i = 0; i < Model.Days.Count; i++)
+                            {
+                                var d = Model.Days[i];
+                                <div class="bar-col" title="@d.Date.ToString("dd/MM/yyyy"): @d.Revenue.ToVnd() (@d.OrderCount đơn)">
+                                    <div class="bar" style="height:@((int)(d.Revenue / max * 100))%"></div>
+                                    <div class="bar-label">@(i % labelStep == 0 ? d.Date.ToString("dd/MM") : "\u00A0")</div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+                @if (Model.TotalOrders > 0)
+                {
+                    <div class="table-responsive border-top" style="max-height:320px">
+                        <table class="table table-cafe mb-0">
+                            <thead><tr><th>Ngày</th><th class="text-end">Số đơn</th><th class="text-end">Doanh thu</th></tr></thead>
+                            <tbody>
+                                @foreach (var d in Model.Days.Where(d => d.OrderCount > 0).OrderByDescending(d => d.Date))
+                                {
+                                    <tr><td>@d.Date.ToString("dd/MM/yyyy")</td><td class="text-end">@d.OrderCount</td><td class="text-end fw-semibold">@d.Revenue.ToVnd()</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="col-xl-4">
+            <div class="panel">
+                <div class="panel-head"><h2>Top món bán chạy</h2></div>
+                @if (Model.BestSellers.Count == 0)
+                {
+                    <div class="panel-body text-muted-2">Chưa có dữ liệu.</div>
+                }
+                else
+                {
+                    <table class="table table-cafe mb-0 align-middle">
+                        <thead><tr><th>#</th><th>Món</th><th class="text-end">SL</th><th class="text-end">Doanh thu</th></tr></thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.BestSellers.Count; i++)
+                            {
+                                var b = Model.BestSellers[i];
+                                <tr><td class="text-muted-2">@(i + 1)</td><td>@b.ProductName<div class="small text-muted-2">@b.CategoryName</div></td><td class="text-end">@b.TotalQuantity</td><td class="text-end fw-semibold text-nowrap">@b.TotalSales.ToVnd()</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+}
